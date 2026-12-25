@@ -43,7 +43,11 @@ Check("wall running north-south wants ew", PaneRepair.WantedAxis(0, 2) == "ew");
 Check("furniture on one side still decided", PaneRepair.WantedAxis(2, 1) == "ns" && PaneRepair.WantedAxis(1, 2) == "ew");
 Check("enclosed pane left alone", PaneRepair.WantedAxis(2, 2) == null);
 Check("free-standing pane left alone", PaneRepair.WantedAxis(1, 1) == null && PaneRepair.WantedAxis(0, 0) == null);
-Check("VillageSystem constructor found", AccessTools.GetDeclaredConstructors(typeof(HearthAndHold.Villages.VillageSystem)).Count > 0);
+var hh = new HearthAndHold.HearthAndHoldMod();
+Check("no village system before Hearth & Hold starts", WindowFixSystem.FindVillages(hh) == null && WindowFixSystem.FindVillages(null) == null);
+var village = (HearthAndHold.Villages.VillageSystem)RuntimeHelpers.GetUninitializedObject(typeof(HearthAndHold.Villages.VillageSystem));
+((List<HearthAndHold.Infrastructure.IHHSystem>)AccessTools.Field(typeof(HearthAndHold.HearthAndHoldMod), "_systems").GetValue(hh)!).Add(village);
+Check("village system found after Hearth & Hold has started", ReferenceEquals(WindowFixSystem.FindVillages(hh), village));
 Check("WorldLayer.Lock and State.Villages exist", typeof(HearthAndHold.World.WorldLayer).GetField("Lock") != null && typeof(HearthAndHold.Core.Villages.WorldLayerState).GetProperty("Villages") != null);
 
 Console.WriteLine(fail == 0 ? $"PASS: {pass} window fix checks" : $"{fail} failed, {pass} passed");

@@ -1,4 +1,5 @@
 using HarmonyLib;
+using HearthAndHold;
 using HearthAndHold.Building;
 using HearthAndHold.Core.Building;
 using HearthAndHold.Core.Villages;
@@ -15,7 +16,8 @@ public sealed class WindowFixSystem : ModSystem
 {
     public const string HarmonyId = "prospercraft.hhwindowfix";
     const string DoneKey = "prospercraft-hhwindowfix-done";
-    static VillageSystem? villages;
+    VillageSystem? villages;
+    bool reportedMissing;
     Harmony? harmony;
     ICoreServerAPI sapi = null!;
     HashSet<string> done = new();
@@ -37,8 +39,6 @@ public sealed class WindowFixSystem : ModSystem
         sapi = api;
         harmony = new Harmony(HarmonyId);
         harmony.Patch(target, postfix: new HarmonyMethod(typeof(WindowFixSystem), nameof(PatternsPostfix)));
-        foreach (var ctor in AccessTools.GetDeclaredConstructors(typeof(VillageSystem)))
-            harmony.Patch(ctor, postfix: new HarmonyMethod(typeof(WindowFixSystem), nameof(VillageSystemCreated)));
         api.Event.SaveGameLoaded += () =>
         {
             try { done = new HashSet<string>(SerializerUtil.Deserialize<List<string>>(api.WorldManager.SaveGame.GetData(DoneKey)) ?? new()); }
@@ -56,14 +56,24 @@ public sealed class WindowFixSystem : ModSystem
         villages = null;
     }
 
-    static void VillageSystemCreated(VillageSystem __instance) => villages = __instance;
+    /// <summary>
+    /// Hearth &amp; Hold loads before this mod and builds its village system while starting, so ask it for the
+    /// finished system. Hooking the constructor from here is always too late (the 1.0.0 bug).
+    /// </summary>
+    public static VillageSystem? FindVillages(HearthAndHoldMod? hh) => hh?.Systems.OfType<VillageSystem>().FirstOrDefault();
 
     public static IEnumerable<string> BuildingKeys(VillageSite v) =>
         v.Buildings.Where(b => b.Done && b.Kind != "paths" && b.Kind != "furnish").Select(b => v.SettlementId + ":" + b.Id);
 
     void RepairTick()
     {
-        if (villages?.Layer is not { } layer) return;
+        villages ??= FindVillages(sapi.ModLoader.GetModSystem<HearthAndHoldMod>());
+        if (villages?.Layer is not { } layer)
+        {
+            if (!reportedMissing) sapi.Logger.Error("[HHWindowFix] Could not find Hearth & Hold's villages; existing windows will not be turned.");
+            reportedMissing = true;
+            return;
+        }
         List<(string key, int x, int y, int z)> todo;
         try
         {
@@ -79,20 +89,20 @@ public sealed class WindowFixSystem : ModSystem
         foreach (var (key, x, y, z) in todo)
         {
             if (scanned >= 8) break; // spread big batches over several ticks
-            if (!AreaLoaded(x, z)) continue;
+            if (!AreaLoaded(x, y, z)) continue;
             scanned++;
             try { RepairArea(x, y, z); done.Add(key); buildingsChecked++; }
             catch (Exception ex) { sapi.Logger.Warning("[HHWindowFix] Repair at {0},{1},{2} failed: {3}", x, y, z, ex.Message); done.Add(key); }
         }
-        if (turned > before) sapi.Logger.Notification("[HHWindowFix] Turned {0} village window panes so far ({1} buildings checked).", turned, buildingsChecked);
+        if (scanned > 0) sapi.Logger.Notification("[HHWindowFix] Turned {0} village window panes so far ({1} buildings checked).", turned, buildingsChecked);
     }
 
-    bool AreaLoaded(int x, int z)
+    bool AreaLoaded(int x, int y, int z)
     {
         int cs = Vintagestory.API.Config.GlobalConstants.ChunkSize;
         for (int cx = (x - PaneRepair.Radius) / cs; cx <= (x + PaneRepair.Radius) / cs; cx++)
             for (int cz = (z - PaneRepair.Radius) / cs; cz <= (z + PaneRepair.Radius) / cs; cz++)
-                if (sapi.WorldManager.GetMapChunk(cx, cz) == null) return false;
+                if (sapi.WorldManager.GetMapChunk(cx, cz) == null || sapi.WorldManager.GetChunk(cx, y / cs, cz) == null) return false;
         return true;
     }
 

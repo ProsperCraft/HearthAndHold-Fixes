@@ -6,7 +6,7 @@ ProsperCraft's four fixes and one optional add-on for [Hearth & Hold](https://mo
 
 | Project | Side | Where to start |
 | --- | --- | --- |
-| [Window Fix 1.0.0](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
+| [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
 | [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
@@ -18,7 +18,7 @@ ProsperCraft's four fixes and one optional add-on for [Hearth & Hold](https://mo
 
 In the window branch of `BlockPalette.Patterns`, use a pane ending in `-ns` for an east–west wall and `-ew` for a north–south wall. The wall axis and the game's pane suffix run perpendicular to each other. Apply this mapping once. Disable the [standalone patch](https://mods.vintagestory.at/hhwindowfix) when testing a native fix or the postfix can swap the suffix back.
 
-**Existing saves** — The [repair pass](hh-window-fix/src/WindowFixSystem.cs) is separate from new placement. Back up a world before testing it. It checks leaded panes within 20 blocks on each horizontal axis and from 6 below to 24 above a completed building's anchor. It skips ambiguous layouts. Player-built panes can be affected and building areas can overlap. The save records each building as checked even if its repair throws an exception.
+**Existing saves** — Version 1.0.0 never repaired existing windows, because it looked for the villages before it could find them. Use 1.0.1 or later. The [repair pass](hh-window-fix/src/WindowFixSystem.cs) is separate from new placement. Back up a world before testing it. It checks leaded panes within 20 blocks on each horizontal axis and from 6 below to 24 above a completed building's anchor. It skips ambiguous layouts. Player-built panes can be affected and building areas can overlap. The save records each building as checked even if its repair throws an exception.
 
 ### Chat text
 
