@@ -1,0 +1,57 @@
+# Hearth & Hold fixes and Village Quest Markers
+
+ProsperCraft's three fixes and one optional add-on for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+
+**For the Hearth & Hold author** — The links below go straight to the implementation. ProsperCraft gives the Hearth & Hold author permission to incorporate, adapt and distribute ProsperCraft's code here as part of Hearth & Hold. The [Window Fix MIT license](hh-window-fix/LICENSE) also applies to that project.
+
+| Project | Side | Where to start |
+| --- | --- | --- |
+| [Window Fix 1.0.0](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
+| [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
+| [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
+| [Village Quest Markers 1.0.1](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) and [renderer](prosperquestmarkers/QuestMarkerRenderer.cs) |
+
+## Integration notes
+
+### Window orientation
+
+In the window branch of `BlockPalette.Patterns`, use a pane ending in `-ns` for an east–west wall and `-ew` for a north–south wall. The wall axis and the game's pane suffix run perpendicular to each other. Apply this mapping once. Disable the [standalone patch](https://mods.vintagestory.at/hhwindowfix) when testing a native fix or the postfix can swap the suffix back.
+
+**Existing saves** — The [repair pass](hh-window-fix/src/WindowFixSystem.cs) is separate from new placement. Back up a world before testing it. It checks leaded panes within 20 blocks on each horizontal axis and from 6 below to 24 above a completed building's anchor. It skips ambiguous layouts. Player-built panes can be affected and building areas can overlap. The save records each building as checked even if its repair throws an exception.
+
+### Chat text
+
+Raw placeholders such as `<player>` in command help can be read as VTML tags. Escape literal brackets in descriptions, examples and replies while preserving intentional markup. The tests run English command translations from the extracted mod through the game's VTML parser and exercise a command handler.
+
+### Town Charter
+
+The game supplies the standard item description and the charter adds a formatted copy. Use a separate translation key for the formatted text and remove the automatic description entry if the charter supplies the whole description. Keep the configured spacing and check both default and custom values. The standalone client patch runs only on 0.11.2.
+
+### Village Quest Markers
+
+The [add-on](https://mods.vintagestory.at/prosperquestmarkers) tracks quests each player has accepted. The server sends personal markers within 48 blocks. The client checks visibility and draws a yellow question mark for active quests and gold for hand-ins. Use `.hhmarkers off` or `.hhmarkers on`. Keep the selection order aligned with village dialogue when a villager has several quests.
+
+## Build and test
+
+Use the .NET 10 SDK, a Vintage Story installation (tested with 1.22.8) and an extracted copy of Hearth & Hold 0.11.2. Keep these dependencies outside the checkout. The game directory must contain VintagestoryAPI.dll, Lib and Mods. The mod directory must contain HearthAndHold.dll, HearthAndHold.Core.dll and assets.
+
+From the repository root in Bash, set both paths to absolute directories on your machine.
+
+```bash
+export VINTAGE_STORY="/path/to/vintagestory"
+export HH_DIR="/path/to/extracted/hearthandhold"
+./verify.sh
+```
+
+To check just one project, use its directory and project name.
+
+```bash
+dotnet build hh-window-fix/HHWindowFix.csproj -c Release
+dotnet run --project hh-window-fix/tests/Tests.csproj -c Release
+```
+
+Build output goes under each project's `bin/Release/net10.0/`. For a local test ZIP put only the project's own DLL and modinfo.json at the archive root. Include the MIT notice for Window Fix. Keep game and dependency DLLs out of the ZIP.
+
+The console tests do not verify live multiplayer, rendering or changes to an existing world. Check those in game on a disposable save.
+
+**Disclosure** — ProsperCraft's fixes and add-on were made 100% with AI. This is an unofficial collection.

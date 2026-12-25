@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+artifacts/
+dependencies/
+*.dll
+*.pdb
+*.zip
+*.user
+.vs/
+.idea/

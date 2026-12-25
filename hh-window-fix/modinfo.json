@@ -1,0 +1,11 @@
+{
+  "type": "code",
+  "modid": "hhwindowfix",
+  "name": "Hearth & Hold Window Fix",
+  "authors": ["ProsperCraft"],
+  "version": "1.0.0",
+  "side": "server",
+  "requiredOnClient": false,
+  "description": "Server-only. Hearth & Hold 0.11.2 places its leaded glass window panes turned 90 degrees, across the wall instead of in it. This places them in line with the wall in new and rebuilt buildings, and turns the panes already placed in existing villages once, as each building's area loads.",
+  "dependencies": { "game": "1.22.0", "hearthandhold": "0.11.0" }
+}
