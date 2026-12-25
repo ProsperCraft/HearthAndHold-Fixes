@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and Village Quest Markers
 
-ProsperCraft's three fixes and one optional add-on for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's four fixes and one optional add-on for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Hearth & Hold author** — The links below go straight to the implementation. ProsperCraft gives the Hearth & Hold author permission to incorporate, adapt and distribute ProsperCraft's code here as part of Hearth & Hold. The [Window Fix MIT license](hh-window-fix/LICENSE) also applies to that project.
 
@@ -9,6 +9,7 @@ ProsperCraft's three fixes and one optional add-on for [Hearth & Hold](https://m
 | [Window Fix 1.0.0](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
+| [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
 | [Village Quest Markers 1.0.1](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) and [renderer](prosperquestmarkers/QuestMarkerRenderer.cs) |
 
 ## Integration notes
@@ -26,6 +27,14 @@ Raw placeholders such as `<player>` in command help can be read as VTML tags. Es
 ### Town Charter
 
 The game supplies the standard item description and the charter adds a formatted copy. Use a separate translation key for the formatted text and remove the automatic description entry if the charter supplies the whole description. Keep the configured spacing and check both default and custom values. The standalone client patch runs only on 0.11.2.
+
+### Rumour hints
+
+The `rumour-ask` branch of `DialogueEngine.Choose` rotates three stock lines. One says "the ground falls away near it", but nothing checks the terrain. None gives the distance, and "within 20 blocks" does not say it is measured from the map mark.
+
+The fix replaces that line with a fact about the real place: distance and direction from the villager, height compared with the village, which ruins stand there, or the nearest other village. Each villager asked gives the next fact, and every hint explains the map mark. Facts that are not on record are left out, and the stock line stays if anything unexpected happens. Quest progress, rewards and the narrowing circle are unchanged. The wording is in [en.json](hh-rumour-hints/assets/hhrumourhints/lang/en.json), under its own `hhrumourhints` domain.
+
+To integrate it, build the line from `Quest.Points` and the matching `GeneratedSite` instead of `dlg-rumour-clue-0` to `-2`.
 
 ### Village Quest Markers
 
@@ -50,7 +59,7 @@ dotnet build hh-window-fix/HHWindowFix.csproj -c Release
 dotnet run --project hh-window-fix/tests/Tests.csproj -c Release
 ```
 
-Build output goes under each project's `bin/Release/net10.0/`. For a local test ZIP put only the project's own DLL and modinfo.json at the archive root. Include the MIT notice for Window Fix. Keep game and dependency DLLs out of the ZIP.
+Build output goes under each project's `bin/Release/net10.0/`. For a local test ZIP put only the project's own DLL and modinfo.json at the archive root. Include the MIT notice for Window Fix and the assets folder for Rumour Hints. Keep game and dependency DLLs out of the ZIP.
 
 The console tests do not verify live multiplayer, rendering or changes to an existing world. Check those in game on a disposable save.
 

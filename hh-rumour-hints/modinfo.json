@@ -1,0 +1,11 @@
+{
+  "type": "code",
+  "modid": "hhrumourhints",
+  "name": "Hearth & Hold Rumour Hints",
+  "authors": ["ProsperCraft"],
+  "version": "1.0.0",
+  "side": "server",
+  "requiredOnClient": false,
+  "description": "Server-only. When you ask Hearth & Hold villagers about a rumoured ruin or crypt, they give true hints: how far it is, how high it lies, what is standing there and which village is nearest. Replaces the stock lines that mention landmarks that do not exist.",
+  "dependencies": { "game": "1.22.0", "hearthandhold": "0.11.0" }
+}
