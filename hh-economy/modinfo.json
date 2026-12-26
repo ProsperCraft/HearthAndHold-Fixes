@@ -1,0 +1,16 @@
+{
+  "type": "code",
+  "modid": "hheconomy",
+  "name": "ProsperCraft Hearth & Hold Village Economy and Farms",
+  "authors": [
+    "ProsperCraft"
+  ],
+  "version": "1.0.0",
+  "side": "server",
+  "requiredOnClient": false,
+  "description": "Protects settlement reserves, improves trade and food recovery, and maintains village fields.",
+  "dependencies": {
+    "game": "1.22.7",
+    "hearthandhold": "0.11.2"
+  }
+}

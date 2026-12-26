@@ -1,11 +1,13 @@
-# Hearth & Hold fixes and Village Quest Markers
+# Hearth & Hold fixes and add-ons
 
-ProsperCraft's four fixes and one optional add-on for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's five fixes and two optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Hearth & Hold author** — The links below go straight to the implementation. ProsperCraft gives the Hearth & Hold author permission to incorporate, adapt and distribute ProsperCraft's code here as part of Hearth & Hold. The [Window Fix MIT license](hh-window-fix/LICENSE) also applies to that project.
 
 | Project | Side | Where to start |
 | --- | --- | --- |
+| [Village Economy and Farms 1.0.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs) and [field maintenance](hh-economy/Farms.cs) |
+| [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
@@ -63,4 +65,4 @@ Build output goes under each project's `bin/Release/net10.0/`. For a local test 
 
 The console tests do not verify live multiplayer, rendering or changes to an existing world. Check those in game on a disposable save.
 
-**Disclosure** — ProsperCraft's fixes and add-on were made 100% with AI. This is an unofficial collection.
+**Disclosure** — ProsperCraft's fixes and add-ons were made 100% with AI. This is an unofficial collection.

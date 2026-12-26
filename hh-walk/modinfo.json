@@ -1,0 +1,16 @@
+{
+  "type": "code",
+  "modid": "hhwalk",
+  "name": "ProsperCraft Hearth & Hold Adult Villager Walk",
+  "authors": [
+    "ProsperCraft"
+  ],
+  "version": "1.0.0",
+  "side": "server",
+  "requiredOnClient": false,
+  "description": "Repairs the idle animation used for walking by adults with Racial Equality models.",
+  "dependencies": {
+    "game": "1.22.7",
+    "hearthandhold": "0.11.2"
+  }
+}
