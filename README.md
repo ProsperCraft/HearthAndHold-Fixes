@@ -2,6 +2,8 @@
 
 ProsperCraft's five fixes and two optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
+**For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
+
 **For the Hearth & Hold author** — The links below go straight to the implementation. ProsperCraft gives the Hearth & Hold author permission to incorporate, adapt and distribute ProsperCraft's code here as part of Hearth & Hold. The [Window Fix MIT license](hh-window-fix/LICENSE) also applies to that project.
 
 | Project | Side | Where to start |
