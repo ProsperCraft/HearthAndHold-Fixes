@@ -46,7 +46,7 @@ To integrate it, build the line from `Quest.Points` and the matching `GeneratedS
 
 `PlacedBuilding.Plan` treats a crypt as buried when `Beds > 0`. `SiteSystem.Plan` sets `Beds = 1` for the share in `BuriedCryptChance` (20% by default) but leaves the others at the property's default of 2, so every crypt is built without a stairway to the surface.
 
-To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem.Plan`, before the buried roll. Leave `mega` alone, because it uses `Beds` as extra depth. Do not change the default or the `Beds > 0` test: saved crypts are planned again from their stored value, and their layout would no longer match what was built. The standalone fix changes new crypts only.
+To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem.Plan`, before the buried roll. Leave `mega` alone, because it uses `Beds` as extra depth. Do not change the default or the `Beds > 0` test: saved crypts are planned again from their stored value, and their layout would no longer match what was built. The [standalone fix](https://mods.vintagestory.at/hhcryptentrance) changes new crypts only.
 
 ### Village Quest Markers
 
