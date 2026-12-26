@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and add-ons
 
-ProsperCraft's five fixes and two optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's five fixes and three optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
 
@@ -8,6 +8,7 @@ ProsperCraft's five fixes and two optional add-ons for [Hearth & Hold](https://m
 
 | Project | Side | Where to start |
 | --- | --- | --- |
+| [Village Parties 1.0.0](hh-party/) | Server and client | [Party commands](hh-party/PartySystem.cs) and [shared progress and payment](hh-party/Sharing.cs) |
 | [Village Economy and Farms 1.0.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs) and [field maintenance](hh-economy/Farms.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
