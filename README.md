@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and add-ons
 
-ProsperCraft's five fixes and three optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's six fixes and three optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
 
@@ -15,6 +15,7 @@ ProsperCraft's five fixes and three optional add-ons for [Hearth & Hold](https:/
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
 | [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
+| [Crypt Entrance Fix 1.0.0](hh-crypt-entrance/) | Server | [Buried flag correction](hh-crypt-entrance/src/CryptEntranceSystem.cs) |
 | [Village Quest Markers 1.0.1](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) and [renderer](prosperquestmarkers/QuestMarkerRenderer.cs) |
 
 ## Integration notes
@@ -40,6 +41,12 @@ The `rumour-ask` branch of `DialogueEngine.Choose` rotates three stock lines. On
 The fix replaces that line with a fact about the real place: distance and direction from the villager, height compared with the village, which ruins stand there, or the nearest other village. Each villager asked gives the next fact, and every hint explains the map mark. Facts that are not on record are left out, and the stock line stays if anything unexpected happens. Quest progress, rewards and the narrowing circle are unchanged. The wording is in [en.json](hh-rumour-hints/assets/hhrumourhints/lang/en.json), under its own `hhrumourhints` domain.
 
 To integrate it, build the line from `Quest.Points` and the matching `GeneratedSite` instead of `dlg-rumour-clue-0` to `-2`.
+
+### Crypt entrances
+
+`PlacedBuilding.Plan` treats a crypt as buried when `Beds > 0`. `SiteSystem.Plan` sets `Beds = 1` for the share in `BuriedCryptChance` (20% by default) but leaves the others at the property's default of 2, so every crypt is built without a stairway to the surface.
+
+To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem.Plan`, before the buried roll. Leave `mega` alone, because it uses `Beds` as extra depth. Do not change the default or the `Beds > 0` test: saved crypts are planned again from their stored value, and their layout would no longer match what was built. The standalone fix changes new crypts only.
 
 ### Village Quest Markers
 
