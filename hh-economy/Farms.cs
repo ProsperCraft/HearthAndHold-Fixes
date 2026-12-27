@@ -7,6 +7,7 @@ using HearthAndHold.Core.Villages;
 using HearthAndHold.Settlements;
 using HearthAndHold.Villages;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -27,6 +28,8 @@ public static class Farms
         protectedSoil.Clear();
         serviced.Clear();
         opened.Clear();
+        Fields.Clear();
+        Rounds.Clear();
         reported = false;
     }
 
@@ -34,6 +37,9 @@ public static class Farms
     {
         HarmonyMethod Hook(string name) => new(typeof(Farms), name);
         h.Patch(AccessTools.Method(typeof(VillageLife), "Fields"), prefix: Hook(nameof(Before)), postfix: Hook(nameof(After)));
+        Fields.Install(h);
+        Rounds.Install(h);
+        h.Patch(AccessTools.Method(typeof(LiveVillagerSystem), "Dissolve"), postfix: Hook(nameof(Left)));
         if (!C.ProtectCrops) return;
         h.Patch(AccessTools.Method(typeof(BlockEntityFarmland), "IsSuitableFor"), prefix: Hook(nameof(Forage)));
         h.Patch(AccessTools.Method(typeof(BlockEntityFarmland), "ConsumeOnePortion"), prefix: Hook(nameof(Eat)));
@@ -54,6 +60,16 @@ public static class Farms
 
     public static bool Weed(string code) => code.StartsWith("game:tallgrass-", StringComparison.Ordinal)
         || code.StartsWith("game:flower-horsetail-", StringComparison.Ordinal) || code == "game:deadcrop";
+
+    /// <summary>Buildings with gates or crops out in the open: farms, animal pens and house gardens. Holds are underground.</summary>
+    public static bool Tended(string kind) => kind is not ("hold" or "paths" or "furnish" or "adopted");
+
+    /// <summary>Keeps animals off a plot and its soil fertile.</summary>
+    public static void Look(BlockEntityFarmland soil)
+    {
+        if (C.ProtectCrops) protectedSoil.GetValue(soil, _ => tag);
+        if (Improve(soil.OriginalFertility, soil.Nutrients, C.FertilityFloor)) soil.MarkDirty(true);
+    }
 
     public static bool Improve(int[] baseline, float[] current, int floor)
     {
@@ -80,8 +96,10 @@ public static class Farms
             }
             var world = ____api.World;
             var ba = world.BlockAccessor;
-            foreach (var farm in site.Buildings.Where(b => b.Done && b.Kind == "farm"))
+            if (Fields.Improve(site, ____api, ____villages) is { } grown) serviced.Remove((site.SettlementId, grown));
+            foreach (var farm in site.Buildings.Where(b => b.Done && Tended(b.Kind)))
             {
+                bool field = farm.Kind == "farm";
                 var key = (site.SettlementId, farm.Id);
                 var plan = ____villages.Placer.PlanOf(farm).Item1;
                 if (!____villages.Placer.AreaLoaded(StructurePlacer.Bounds(farm, plan))) continue;
@@ -89,24 +107,26 @@ public static class Farms
                 foreach (var cell in plan.Blocks)
                 {
                     if (cell.Role is not (BlockRole.FenceGate or BlockRole.Fence or BlockRole.Crop)) continue;
-                    if (!daily && cell.Role != BlockRole.FenceGate) continue;
+                    if (cell.Role != BlockRole.FenceGate && !daily) continue;
+                    if (cell.Role == BlockRole.Fence && !field) continue;
                     var pos = new BlockPos(farm.X + cell.X, farm.Y + cell.Y, farm.Z + cell.Z, 0);
                     if (world.Claims.Get(pos).Length > 0) continue;
                     Block here = ba.GetBlock(pos);
                     if (cell.Role != BlockRole.Crop)
                     {
-                        Boundary(world, pos, here, farm, plan, cell, ____villages, site, daily);
+                        Boundary(world, pos, here, farm, plan, cell, ____villages, site, daily && field);
                         continue;
                     }
                     var below = pos.DownCopy();
                     if (world.Claims.Get(below).Length > 0 || ba.GetBlockEntity(below) is not BlockEntityFarmland soil) continue;
-                    if (C.ProtectCrops) protectedSoil.GetValue(soil, _ => tag);
-                    if (Improve(soil.OriginalFertility, soil.Nutrients, C.FertilityFloor)) soil.MarkDirty(true);
-                    if (season == Season.Autumn && soil.HasRipeCrop())
+                    Look(soil);
+                    if (field && season == Season.Autumn && soil.HasRipeCrop())
                         (__state ??= new()).Add(pos);
-                    // Let the native daily planting pass choose the crop and respect the available farmers.
-                    if (season is Season.Spring or Season.Summer && Weed(here.Code.ToString()))
+                    // Weed all year, so the fields are clear when spring comes. The native planting pass skips every tile that is not empty.
+                    if (Weed(here.Code.ToString()))
                         ba.SetBlock(0, pos);
+                    // Farmers plant the farms on their rounds. Nobody else puts anything back in a house garden.
+                    if (!field) Planting.Plant(world, soil, pos, cell.Variant);
                 }
                 serviced[key] = day;
             }
@@ -124,18 +144,12 @@ public static class Farms
             if (block is BlockFenceGate door && door.IsOpened())
             {
                 if (!opened.TryGetValue(pos, out long start)) opened[pos] = world.ElapsedMilliseconds;
-                else if (world.ElapsedMilliseconds - start >= C.CloseGateAfterSeconds * 1000L &&
-                    world.GetEntitiesAround(pos.ToVec3d().Add(.5,.5,.5), 1.6f, 2).Length == 0)
-                {
-                    var closed = world.GetBlock(block.CodeWithVariant("state", "closed"));
-                    if (closed is BlockFenceGate g && !g.IsOpened()) ba.ExchangeBlock(closed.Id, pos);
-                    opened.Remove(pos);
-                }
+                else if (world.ElapsedMilliseconds - start >= C.CloseGateAfterSeconds * 1000L && Shut(world, pos, door)) opened.Remove(pos);
             }
             else opened.Remove(pos);
         }
         if (!daily) return;
-        if (C.RepairFences && block.Id == 0 && ba.GetBlock(pos.DownCopy()).Code.Path == "packeddirt"
+        if (C.RepairFences && block.Id == 0 && (cell.Y > 1 || ba.GetBlock(pos.DownCopy()).Code.Path == "packeddirt")
             && world.GetEntitiesAround(pos.ToVec3d().Add(.5,.5,.5), 1, 1.5f).Length == 0)
         {
             bool Connect(int x, int z) => plan.Get(cell.X + x, cell.Y, cell.Z + z)?.Role is BlockRole.Fence or BlockRole.FenceGate;
@@ -148,7 +162,7 @@ public static class Farms
                 block = replacement;
             }
         }
-        if (gate || !C.RaiseExposedFences || !block.Code.Path.StartsWith("woodenfence-")) return;
+        if (gate || cell.Y > 1 || !C.RaiseExposedFences || !block.Code.Path.StartsWith("woodenfence-")) return;
         var top = pos.UpCopy();
         if (ba.GetBlock(top).Id != 0 || world.Claims.Get(top).Length > 0) return;
         for (int x = -1; x <= 1; x++)
@@ -161,6 +175,53 @@ public static class Farms
                 ba.SetBlock(block.Id, top);
             return;
         }
+    }
+
+    static bool InGateway(Entity e, BlockPos pos)
+    {
+        double dx = Math.Abs(e.Pos.X - pos.X - .5), dz = Math.Abs(e.Pos.Z - pos.Z - .5);
+        if (e is EntityPlayer or HHVillager) return dx * dx + dz * dz < 1.6 * 1.6;
+        double half = .5 + (e.CollisionBox?.XSize ?? .6) / 2;
+        return dx < half && dz < half;
+    }
+
+    static bool Shut(IWorldAccessor world, BlockPos pos, BlockFenceGate gate)
+    {
+        // Leave room for people on their way through. An animal only counts when its body is in the gateway itself.
+        if (world.GetEntitiesAround(pos.ToVec3d().Add(.5,.5,.5), 2.5f, 2, e => e.Alive && InGateway(e, pos)).Length > 0) return false;
+        if (world.GetBlock(gate.CodeWithVariant("state", "closed")) is BlockFenceGate g && !g.IsOpened()) world.BlockAccessor.ExchangeBlock(g.Id, pos);
+        return true;
+    }
+
+    /// <summary>The villagers are gone because no player is near. Hearth and Hold stops closing gates then, so close them all now.</summary>
+    static void Left(int settlementId, ICoreServerAPI ____api, VillageSystem ____villages) => CloseAll(settlementId, ____api, ____villages, 12);
+
+    static void CloseAll(int settlementId, ICoreServerAPI api, VillageSystem villages, int tries)
+    {
+        if (C.CloseGateAfterSeconds <= 0) return;
+        try
+        {
+            var world = api.World;
+            bool blocked = false;
+            if (villages.SiteOf(settlementId) is not { } site) return;
+            foreach (var b in site.Buildings.Where(b => b.Done && Tended(b.Kind)))
+            {
+                var plan = villages.Placer.PlanOf(b).Item1;
+                if (!villages.Placer.AreaLoaded(StructurePlacer.Bounds(b, plan))) continue;
+                foreach (var cell in plan.Blocks.Where(c => c.Role == BlockRole.FenceGate))
+                {
+                    var pos = new BlockPos(b.X + cell.X, b.Y + cell.Y, b.Z + cell.Z, 0);
+                    if (world.BlockAccessor.GetBlock(pos) is BlockFenceGate gate && gate.IsOpened()
+                        && world.Claims.Get(pos).Length == 0)
+                    {
+                        if (Shut(world, pos, gate)) opened.Remove(pos); else blocked = true;
+                    }
+                }
+            }
+            // Something stands in a gateway. Try again for a minute, for as long as the area stays loaded.
+            if (blocked && tries > 0) api.Event.RegisterCallback(_ => CloseAll(settlementId, api, villages, tries - 1), 5000);
+        }
+        catch (Exception ex) { Report(api, ex); }
     }
 
     static void After(VillageSite site, ICoreServerAPI ____api, SettlementSystem ____settlements, List<BlockPos>? __state)

@@ -1,6 +1,6 @@
 # Village Economy and Farms
 
-A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.7–1.22.8. Made 100% with AI.
+A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.7–1.22.8. [Download on ModDB](https://mods.vintagestory.at/hheconomy). Made 100% with AI.
 
 ## What changes for players
 
@@ -10,9 +10,15 @@ A village with 40 rusty gears can offer up to 8. With 14 left, it can spend 2. A
 
 Roads must still reach footpath grade and the exporting village needs cargo and a crew. A standard six-timber shipment now earns 12 gears on safe arrival. The destination gets the same cargo. Deliveries, professions and harvests all contribute to recovery.
 
+Village farms grow to two to three times their size, behind a normal fence with a level path two blocks wide all round it. Animals cannot step over the fence from higher ground that way. A farm only grows onto free, natural, unclaimed and fairly level land, and only while no player is standing there. Its gate stays where it was, under a small arch of fence. Farms without room keep their size and still get the path if it fits. The server log says what happened to each farm.
+
+Gates of farms, animal pens and house gardens close by themselves, also when the last player leaves the village. An animal beside a gate does not hold it open, only one standing in the gateway. Fields and house gardens are weeded all year and protected from animals. House gardens are replanted.
+
+Farmers no longer stand on one spot or stay home in winter. All through their working day, in every season, they walk the rows and check every tile: they pull weeds and dead crops, harvest what is ripe, till lost soil, refill the channel and plant empty tiles. They plant what will live through the coming weeks at the real temperatures of the place, so a warm village grows crops all year. With [Waywright](https://mods.vintagestory.at/waywright) installed, only the gate a villager walks through opens, and it shuts behind them.
+
 ## Installation
 
-Back up the world before trying the add-on. Put `hheconomy_1.0.0.zip` in the server Mods folder alongside Hearth & Hold. The server creates `ModConfig/HHEconomy.json` on startup. Change the settings there and restart to reload them. Remove the ZIP and restart to disable the mod. Changes to crops, buildings, stocks and completed quests persist in the save.
+Back up the world before trying the add-on. Put `hheconomy_1.1.0.zip` in the server Mods folder alongside Hearth & Hold. The server creates `ModConfig/HHEconomy.json` on startup. Change the settings there and restart to reload them. Remove the ZIP and restart to disable the mod. Changes to crops, buildings, stocks and completed quests persist in the save. An enlarged farm stays on the ground, but without this add-on Hearth & Hold treats it as its original smaller size.
 
 To build, set the [dependency paths](../README.md#build-and-test) and run `./package-addons.sh` at the repository root. Install only the ZIP you want from `dist/`.
 
@@ -38,11 +44,14 @@ To build, set the [dependency paths](../README.md#build-and-test) and run `./pac
 | ProtectCrops | true | Exclude serviced plot entities from the game's animal feeding routines |
 | CloseGateAfterSeconds | 15 | Close unattended wooden gates after this delay, checked on village updates. Zero disables it |
 | FertilityFloor | 50 | Minimum base fertility and available nutrients on serviced plots |
+| FarmScale | 2.5 | Size a farm aims for, in crop tiles, compared with the original. Up to 3. Set 1 to leave farm sizes alone |
+| FarmerRounds | true | Farmers check and tend the fields all day, in every season |
+| FarmPathWidth | 2 | Width of the level path round a farm. 0 to 4 |
 
 Daily balances retain fractions. Only whole gears are spendable. The recovery income and emergency food are simulated. They never remove items from players or their chests.
 
 ## Farm boundaries
 
-Maintenance follows completed farm plans in loaded NPC settlements. It skips claimed positions and player towns. It can replace missing fences and clear tall grass, horsetail and dead crops at designated planting positions, including player changes there. Planting still uses the native farmers, seasons and crop choices. Winter fields can remain empty. The animal protection covers the standard farmland feeding functions. Other mods can have their own crop damage logic.
+Maintenance follows completed farm, pen and house plans in loaded NPC settlements. Fences are only repaired round farms. It skips claimed positions and player towns. It can replace missing fences and clear tall grass, horsetail and dead crops at designated planting positions, including player changes there. Hearth & Hold also keeps its own spring and summer planting. Fields stay empty only when no crop would survive the cold. The animal protection covers the standard farmland feeding functions. Other mods can have their own crop damage logic.
 
 For a smoke test on a disposable world, observe spring planting on overgrown farmland, an unattended open gate, a missing fence and a ripe autumn crop. Confirm that a nearby independent farm stays untouched. The included console tests exercise rules and real Hearth & Hold methods. World block interactions need a running server.

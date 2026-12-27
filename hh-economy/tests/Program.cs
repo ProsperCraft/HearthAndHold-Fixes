@@ -71,6 +71,41 @@ static void Run()
     Check(!Farms.Improve(original,nutrients,50),"idempotent");
     Check(Farms.Weed("game:tallgrass-short-free") && Farms.Weed("game:flower-horsetail-free")
         && !Farms.Weed("game:crop-rye-1") && !Farms.Weed("game:chest-oak"),"weed scope");
+    Check(Farms.Tended("farm") && Farms.Tended("cottage") && Farms.Tended("pen") && !Farms.Tended("hold") && !Farms.Tended("furnish"),"tended buildings");
+    Check(Planting.Lives(-3,9,-12,27) && !Planting.Lives(-3,9,-1,32) && Planting.Lives(22,25,-1,32) && !Planting.Lives(22,29,-12,27) && !Planting.Lives(-20,-2,-40,27),"crops that live");
+    foreach (var (w,l) in new[]{(7,7),(9,10),(7,18),(15,14),(25,20)})
+    {
+        int canal = w is 9 or 25 ? 5 : 4, gate = canal + 1;
+        var spec = new FieldSpec(w,l,gate,canal,2,42);
+        Check(FieldSpec.Read(spec.ToString()) == spec,"size is stored");
+        var p = Fields.Make(7,spec);
+        var water = p.Blocks.Where(c=>c.Role==BlockRole.Water).ToList();
+        Check(p.Blocks.Count(c=>c.Role==BlockRole.Crop)==spec.Crops && p.Blocks.Where(c=>c.Role==BlockRole.Farmland).All(c=>water.Any(q=>q.Z==c.Z && Math.Abs(q.X-c.X)<=4)),$"water reaches {w}x{l}");
+        int edge = 2*(w+2)+2*l;
+        Check(p.Blocks.Count(c=>c.Role==BlockRole.Fence)==edge-1+5 && p.Blocks.Count(c=>c.Role==BlockRole.FenceGate)==1
+            && p.Blocks.All(c=>c.Y<2 || c.Role==BlockRole.Air || c.Z==l+1 && Math.Abs(c.X-gate)<=1),"one high fence");
+        Check(p.Get(gate,2,l+1)?.Role==BlockRole.Air && p.Get(gate,3,l+1)?.Role==BlockRole.Fence && p.Get(gate-1,2,l+1)?.Role==BlockRole.Fence
+            && p.Get(gate+1,2,l+1)?.Role==BlockRole.Fence && p.Get(gate-1,3,l+1)?.Role==BlockRole.Fence && p.Get(gate+1,3,l+1)?.Role==BlockRole.Fence,"arch over the gate");
+        for (int x=-2; x<=w+3; x++) for (int z=-2; z<=l+3; z++)
+            if (x<=0 || x>w || z<=0 || z>l) Check(p.Get(x,0,z)?.Role==BlockRole.Path && (x>=0 && x<=w+1 && z>=0 && z<=l+1 || p.Get(x,1,z)==null),"two wide path");
+    }
+    Check(FieldSpec.Read("smith")==null && FieldSpec.Read("")==null && FieldSpec.Read("field:7,7,9,4,2,42")==null && FieldSpec.Read("field:x")==null,"other trades");
+    for (int turn = 0; turn < 4; turn++)
+    for (ulong seed = 1; seed <= 12; seed++)
+    {
+        var small = new PlacedBuilding { Id=3, Kind="farm", X=1000, Y=110, Z=2000, Facing=(Facing)turn, Seed=seed, StyleV2=new StyleProfile() };
+        var shape = Fields.Shape.Of(small, small.Plan())!;
+        var options = Fields.Outlines(shape,2.5,shape.Crops).ToList();
+        Check(options[0].Ratio is >= 2.2 and <= 2.8,"preferred size");
+        foreach (var (area,ratio) in options.Take(40).Concat(options.TakeLast(5)))
+        {
+            var big = Fields.Lay(small,shape,area,2,shape.Crops);
+            var laid = big?.Plan().Blocks.ToList();
+            Check(laid != null && laid.Where(c=>c.Role==BlockRole.Farmland).All(c=>laid.Any(q=>q.Role==BlockRole.Water && Math.Max(Math.Abs(q.X-c.X),Math.Abs(q.Z-c.Z))<=4)),"laid farm is watered");
+            Check(big != null && big.Id==3 && Math.Abs((double)big.Plan().Blocks.Count(c=>c.Role==BlockRole.Crop)/shape.Crops-ratio)<.01,$"lay {turn} {seed} {area} {shape.Fence} {ratio}");
+        }
+        Check(Fields.Lay(small,shape,shape.Fence,2,shape.Crops) != null,"same size with path");
+    }
     try { new Balance{ MaxQuestShare=double.NaN }.Validate(); throw new Exception("invalid configuration"); }
     catch(ArgumentException) { count++; }
     if (Environment.GetEnvironmentVariable("HH_TEST_SNAPSHOT") is string file)
@@ -87,7 +122,9 @@ static void Run()
         {
             var plan = placer.PlanOf(b).Item1;
             Console.WriteLine($"Farm {b.Id} with {plan.Blocks.Count(c => c.Role==BlockRole.Crop)} planned crops");
-            Check(plan.Blocks.Any(c => c.Role == BlockRole.FenceGate),"farm gate");
+            foreach (var g in plan.Blocks.Where(c => c.Role == BlockRole.FenceGate))
+                Console.WriteLine($"  gate of {b.Kind} {b.Id} at {b.X+g.X},{b.Y+g.Y},{b.Z+g.Z}, tended {Farms.Tended(b.Kind)}");
+            Check(b.Kind != "farm" || plan.Blocks.Any(c => c.Role == BlockRole.FenceGate),"farm gate");
         }
         long day = snapshot.LastDay;
         for (int i = 1; i <= 14; i++)

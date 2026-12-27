@@ -27,6 +27,9 @@ public sealed class Balance
     public bool ProtectCrops = true;
     public int CloseGateAfterSeconds = 15;
     public int FertilityFloor = 50;
+    public double FarmScale = 2.5;
+    public int FarmPathWidth = 2;
+    public bool FarmerRounds = true;
 
     public void Validate()
     {
@@ -40,7 +43,7 @@ public sealed class Balance
         Range(MaxSavingsPerResident, 1000); Range(EmergencyFoodPerResident, 1);
         Range(DeliveryMultiplier, 20, 1); Range(CaravanChancePerGrade, 1d/3);
         Range(CaravanRevenueMultiplier, 10, 1); Range(ProsperityBonus, 1);
-        Range(GrainPerHarvest, 10); Range(CloseGateAfterSeconds, 3600); Range(FertilityFloor, 100);
+        Range(GrainPerHarvest, 10); Range(CloseGateAfterSeconds, 3600); Range(FertilityFloor, 100); Range(FarmScale, 3, 1); Range(FarmPathWidth, 4);
     }
 }
 
@@ -64,6 +67,7 @@ public sealed class Economy : ModSystem
             if (config == null) api.StoreModConfig(config = new Balance(), file);
             harmony = new Harmony("prospercraft.hheconomy");
             Install(harmony, config);
+            Rounds.Start(api);
             api.Logger.Notification("[HHEconomy] Treasury, trade and settlement production enabled. Farm maintenance {0}", config.MaintainFarms);
         }
         catch (Exception ex)
