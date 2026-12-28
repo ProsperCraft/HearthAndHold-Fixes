@@ -2,11 +2,11 @@
   "type": "code",
   "modid": "prosperquestmarkers",
   "name": "ProsperCraft Village Quest Markers",
-  "version": "1.0.1",
-  "description": "Personal overhead markers for accepted Hearth & Hold quests: grey while active, gold when ready to hand in.",
+  "version": "1.1.0",
+  "description": "Personal markers for your accepted Hearth & Hold quests, over villagers and on the minimap and world map: yellow while open, gold when ready to hand in.",
   "authors": ["ProsperCraft"],
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
-  "dependencies": { "game": "1.22.7", "hearthandhold": "0.11.2" }
+  "dependencies": { "game": "1.22.8", "hearthandhold": "0.11.2" }
 }

@@ -16,7 +16,7 @@ ProsperCraft's six fixes and three optional add-ons for [Hearth & Hold](https://
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
 | [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
 | [Crypt Entrance Fix 1.0.0](hh-crypt-entrance/) | Server | [Buried flag correction](hh-crypt-entrance/src/CryptEntranceSystem.cs) |
-| [Village Quest Markers 1.0.1](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) and [renderer](prosperquestmarkers/QuestMarkerRenderer.cs) |
+| [Village Quest Markers 1.1.0](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) [overhead renderer](prosperquestmarkers/QuestMarkerRenderer.cs) and [map layer](prosperquestmarkers/QuestMarkerMapLayer.cs) |
 
 ## Integration notes
 
@@ -50,7 +50,7 @@ To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem
 
 ### Village Quest Markers
 
-The [add-on](https://mods.vintagestory.at/prosperquestmarkers) tracks quests each player has accepted. The server sends personal markers within 48 blocks. The client checks visibility and draws a yellow question mark for active quests and gold for hand-ins. Use `.hhmarkers off` or `.hhmarkers on`. Keep the selection order aligned with village dialogue when a villager has several quests.
+The [add-on](https://mods.vintagestory.at/prosperquestmarkers) tracks quests each player has accepted. The server sends personal markers within 128 blocks. The client draws a yellow question mark for active quests and gold for hand-ins: over villagers in sight within 48 blocks, and on the minimap and world map within 128 blocks. Point at one on the map to see whose quest it is, or turn off the "Quest markers" tab there. Use `.hhmarkers off` or `.hhmarkers on`. Keep the selection order aligned with village dialogue when a villager has several quests.
 
 ## Build and test
 

@@ -117,7 +117,37 @@ static int Run()
     Check(new MarkerPacket {EntityIds = new long[] {1}, States = Array.Empty<int>()}.ValidMarkers().Count == 0, "malformed packet rejected");
     Check(new MarkerPacket {EntityIds = Enumerable.Range(1,65).Select(i=>(long)i).ToArray(), States = Enumerable.Repeat(1,65).ToArray()}.ValidMarkers().Count == 0, "oversize packet rejected");
     Check(new MarkerPacket {EntityIds = new long[] {-1,1,1,2}, States = new[] {2,1,2,9}}.ValidMarkers().Single().Value == MarkerState.Ready, "invalid IDs/states rejected, ready wins duplicate");
+    // Map layer (minimap and world map).
+    Check(MarkerRules.OnMap(0, 0, 250, 250) && MarkerRules.OnMap(125, 125, 250, 250) && MarkerRules.OnMap(250, 250, 250, 250), "inside the map");
+    Check(!MarkerRules.OnMap(-1, 10, 250, 250) && !MarkerRules.OnMap(10, -1, 250, 250) && !MarkerRules.OnMap(251, 10, 250, 250) && !MarkerRules.OnMap(10, 251, 250, 250), "outside the map");
+    Check(!MarkerRules.OnMap(double.NaN, 10, 250, 250), "no position");
+    Check(QuestMarkersSystem.MapRange == 128 && QuestMarkersSystem.Range == 48, "map range reaches further than overhead range");
+    Check(!QuestMarkerRenderer.Color(MarkerState.Ready).SequenceEqual(QuestMarkerRenderer.Color(MarkerState.Active)), "two colours");
+    CheckLayer(Check);
     Console.WriteLine($"PASS: {checks} personal-marker, installed-HH dialogue/quest lifecycle, inventory threshold and native packet checks.");
-    Console.WriteLine("LIMIT: client GL drawing, visual placement and a live multiplayer session still need in-game validation after installation.");
+    Console.WriteLine("LIMIT: client GL drawing on screen and on the map, visual placement and a live multiplayer session still need in-game validation after installation.");
     return 0;
+}
+
+// Kept apart so the game's libraries are only loaded after the resolver above is in place.
+static void CheckLayer(Action<bool, string> check)
+{
+    // Exactly how WorldMapManager.OnLvlFinalize creates each registered layer.
+    var layer = (Vintagestory.GameContent.MapLayer)Activator.CreateInstance(typeof(QuestMarkerMapLayer), new object?[] { null, null })!;
+    check(layer.Active && layer.LayerGroupCode == QuestMarkerMapLayer.Code && layer.DataSide == Vintagestory.GameContent.EnumMapAppSide.Client, "map layer is created by the game's own call");
+    layer.Render(null!, 0); layer.OnMouseMoveClient(null!, null!, new System.Text.StringBuilder()); layer.Active = false; layer.Render(null!, 0); layer.Dispose(); layer.Dispose();
+    check(true, "map layer is safe before the world is ready and after closing");
+    var renderer = new QuestMarkerRenderer(null!, new ClientOptions());
+    check(renderer.Current.Count == 0, "nothing before the first snapshot");
+    renderer.Accept(new MarkerPacket { EntityIds = new long[] {5}, States = new[] {2} });
+    check(renderer.Current.Single() is { Key: 5, Value: MarkerState.Ready }, "map and overhead share the snapshot");
+    renderer.Clear(); check(renderer.Current.Count == 0, "leaving the world clears the map");
+    var off = new QuestMarkerRenderer(null!, new ClientOptions { Enabled = false });
+    off.Accept(new MarkerPacket { EntityIds = new long[] {5}, States = new[] {2} });
+    check(off.Current.Count == 0, ".hhmarkers off also hides the map markers");
+    var manager = typeof(Vintagestory.GameContent.WorldMapManager);
+    var map = (Vintagestory.GameContent.WorldMapManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(manager);
+    map.MapLayerRegistry = new(); map.LayerGroupPositions = new();
+    map.RegisterMapLayer<QuestMarkerMapLayer>(QuestMarkerMapLayer.Code, 1.0);
+    check(map.MapLayerRegistry[QuestMarkerMapLayer.Code] == typeof(QuestMarkerMapLayer), "registers with the game's map");
 }

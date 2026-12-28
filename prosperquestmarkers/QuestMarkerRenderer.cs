@@ -28,13 +28,19 @@ public sealed class QuestMarkerRenderer : IRenderer
         receivedAt = Environment.TickCount64;
     }
 
+    /// <summary>The last snapshot from the server, or nothing if it is off or out of date.</summary>
+    public IReadOnlyDictionary<long, MarkerState> Current => disposed || !options.Enabled || Environment.TickCount64 - receivedAt > 12000 ? Nothing : markers;
+    static readonly Dictionary<long, MarkerState> Nothing = new();
+
+    /// <summary>Gold for a hand-in, yellow for a quest that is still open.</summary>
+    public static double[] Color(MarkerState state) => state == MarkerState.Ready ? new[] {1.0, 0.78, 0.12, 1.0} : new[] {1.0, 0.92, 0.15, 1.0};
+
     public void Clear() { markers = new(); visibility.Clear(); receivedAt = 0; }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (disposed || !options.Enabled || Environment.TickCount64 - receivedAt > 12000
-            || api.World.Player?.Entity is not { } player) return;
-        foreach (var pair in markers)
+        if (api.World.Player?.Entity is not { } player) return;
+        foreach (var pair in Current)
         {
             if (api.World.GetEntityById(pair.Key) is not HHVillager npc || !npc.Alive
                 || npc.Pos.Dimension != player.Pos.Dimension
@@ -62,8 +68,8 @@ public sealed class QuestMarkerRenderer : IRenderer
                 api.Render.PerspectiveViewMat, api.Render.FrameWidth, api.Render.FrameHeight);
             LoadedTexture texture;
             if (pair.Value == MarkerState.Ready)
-                texture = readyTexture ??= Texture(new[] {1.0, 0.78, 0.12, 1.0});
-            else texture = activeTexture ??= Texture(new[] {1.0, 0.92, 0.15, 1.0});
+                texture = readyTexture ??= Texture(Color(MarkerState.Ready));
+            else texture = activeTexture ??= Texture(Color(MarkerState.Active));
             float tagScale = NameTagScale(screen.Z);
             float scale = (float)RuntimeEnv.GUIScale * Math.Max(0.7f, tagScale);
             float width = texture.Width * scale, height = texture.Height * scale;

@@ -3,6 +3,7 @@ using HearthAndHold.Villages;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace ProsperQuestMarkers;
 
@@ -11,7 +12,10 @@ public sealed class ClientOptions { public bool Enabled { get; set; } = true; }
 public sealed class QuestMarkersSystem : ModSystem
 {
     public const string Channel = "prospercraft-hh-questmarkers";
+    /// <summary>Overhead markers; the client filters these itself.</summary>
     public const double Range = 48;
+    /// <summary>Map markers: as far as the server shows entities to a client, and about what the minimap covers.</summary>
+    public const double MapRange = 128;
     ICoreServerAPI? server;
     ICoreClientAPI? client;
     QuestMarkerRenderer? renderer;
@@ -34,7 +38,7 @@ public sealed class QuestMarkersSystem : ModSystem
         }
         api.Event.PlayerDisconnect += Disconnected;
         tick = api.Event.RegisterGameTickListener(Update, 1000);
-        api.Logger.Notification("[QuestMarkers] Personal active-quest and turn-in markers enabled (48 block range).");
+        api.Logger.Notification("[QuestMarkers] Personal active-quest and turn-in markers enabled (48 blocks overhead, 128 on the map).");
     }
 
     void Disconnected(IServerPlayer player) => sent.Remove(player.PlayerUID);
@@ -76,13 +80,13 @@ public sealed class QuestMarkersSystem : ModSystem
             });
         var markers = new List<(long id, MarkerState state)>();
         if (owned.Length > 0)
-            foreach (var entity in server.World.GetEntitiesAround(player.Entity.Pos.XYZ, (float)Range, (float)Range,
+            foreach (var entity in server.World.GetEntitiesAround(player.Entity.Pos.XYZ, (float)MapRange, (float)MapRange,
                 e => e is HHVillager && e.Alive && e.Pos.Dimension == player.Entity.Pos.Dimension))
             {
                 var npc = (HHVillager)entity;
                 // Travelling NPCs use HH's road dialogue, which has no normal quest hand-in.
                 if (npc.Bandit || npc.Raider || npc.WatchedAttributes.GetInt("hhRoad") > 0
-                    || npc.Pos.SquareDistanceTo(player.Entity.Pos) > Range * Range) continue;
+                    || npc.Pos.SquareDistanceTo(player.Entity.Pos) > MapRange * MapRange) continue;
                 var state = MarkerRules.ForVillager(owned, player.PlayerUID, npc.VillagerId, npc.SettlementId, held);
                 if (state != MarkerState.None) markers.Add((npc.EntityId, state));
             }
@@ -104,6 +108,7 @@ public sealed class QuestMarkersSystem : ModSystem
         try { options = api.LoadModConfig<ClientOptions>("prosperquestmarkers-client.json") ?? new(); }
         catch { options = new(); }
         renderer = new QuestMarkerRenderer(api, options);
+        api.ModLoader.GetModSystem<WorldMapManager>()?.RegisterMapLayer<QuestMarkerMapLayer>(QuestMarkerMapLayer.Code, 1.0);
         api.Network.GetChannel(Channel).SetMessageHandler<MarkerPacket>(packet => renderer?.Accept(packet));
         api.Event.RegisterRenderer(renderer, EnumRenderStage.Ortho, "prosperquestmarkers");
         api.Event.LeaveWorld += Clear;
@@ -118,6 +123,8 @@ public sealed class QuestMarkersSystem : ModSystem
                 return TextCommandResult.Success("Quest markers are " + (options.Enabled ? "on." : "off."));
             });
     }
+
+    public IReadOnlyDictionary<long, MarkerState>? CurrentMarkers => renderer?.Current;
 
     void Clear() => renderer?.Clear();
 

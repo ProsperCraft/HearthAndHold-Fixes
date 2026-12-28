@@ -6,6 +6,9 @@ public enum MarkerState { None, Active, Ready }
 
 public static class MarkerRules
 {
+    /// <summary>Whether a marker's middle is on the visible part of the map.</summary>
+    public static bool OnMap(double x, double y, double width, double height) => x >= 0 && y >= 0 && x <= width && y <= height;
+
     public static MarkerState ForVillager(IEnumerable<Quest> quests, string playerUid,
         int villagerId, int settlementId, IReadOnlyDictionary<QuestKind, double> held)
     {
