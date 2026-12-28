@@ -88,8 +88,63 @@ static int Run()
         var state = new QuestState { Quests = new() {q} };
         var native = new DialogueEngine(model, localizer, state); var reply = new DialogueReply();
         handIn.Invoke(native, new object[] {reply, giver, town, new DialogueFacts(), session});
-        Check(reply.Completed == null && Marker(state) == MarkerState.Active, $"special quest has no ordinary gold hand-in: {kind}");
+        Check(reply.Completed == null && Marker(state) == (kind == QuestKind.Mystery ? MarkerState.Ready : MarkerState.Active), $"escort stays open; a finished investigation waits for a name: {kind}");
     }
+    // An investigation, played through with HH's own conversation: only people the player was sent to are marked.
+    var talk = typeof(DialogueEngine).GetMethod("MysteryTalk", BindingFlags.Instance | BindingFlags.NonPublic)!;
+    var folk = Enumerable.Range(20, 5).Select(i => new Villager { Id = i, SettlementId = 1, GivenName = "W" + i }).ToArray();
+    foreach (var w in folk) ((Dictionary<int, Villager>)model.Villagers)[w.Id] = w;
+    var theft = Make(QuestKind.Mystery); theft.Needed = 3; theft.CulpritId = 23; theft.Witnesses = new() {20, 21, 22}; theft.Clues = new() {"sex:male", "age:old", "job:smith"}; theft.Heard = null;
+    var thefts = new QuestState { Quests = new() {theft} }; var theftNative = new DialogueEngine(model, localizer, thefts);
+    int[] Marked(string uid = "player-A", int sid = 1) => folk.Where(w => Marker(thefts, id: w.Id, sid: sid, uid: uid) != MarkerState.None).Select(w => w.Id).ToArray();
+    void Talk(int id) => talk.Invoke(theftNative, new object[] {new DialogueReply(), model.GetVillager(id)!, town, new DialogueFacts(), new DialogueSession { PlayerUid = "player-A", VillagerId = id }});
+    Check(Marked().SequenceEqual(new[] {20}), "only the witness the giver named is marked at first");
+    Check(Marker(thefts) == MarkerState.Active, "the giver's quest is still open");
+    Check(Marked("player-B").Length == 0 && Marked(sid: 2).Length == 0, "an investigation is private and stays in its own village");
+    Talk(23); Talk(24); Check(Marked().SequenceEqual(new[] {20}), "asking the culprit or a bystander gives nothing away");
+    Talk(20); Check(theft.Heard!.Count == 1 && Marked().SequenceEqual(new[] {21}), "the marker moves to the witness just named");
+    Talk(22); Check(Marked().SequenceEqual(new[] {21}), "a witness found by luck is done, the named one stays marked");
+    Talk(21); Check(theft.Status == QuestStatus.Ready && Marked().Length == 0 && Marker(thefts) == MarkerState.Ready, "everyone heard: the giver is waiting for a name");
+    theft.Witnesses = null; theft.Status = QuestStatus.Active; Check(Marked().Length == 0, "an investigation without witnesses is harmless");
+
+    // The offer marker must agree with what HH's own conversation says when asked for work.
+    var offerTalk = typeof(DialogueEngine).GetMethod("Help", BindingFlags.Instance | BindingFlags.NonPublic) ?? typeof(DialogueEngine).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
+        .First(m => m.GetParameters().Select(p => p.ParameterType).SequenceEqual(new[] {typeof(DialogueReply), typeof(Villager), typeof(Settlement), typeof(DialogueFacts), typeof(DialogueSession)}) && m.Name.Contains("Help"));
+    int offered = 0, refused = 0;
+    foreach (var job in Enum.GetValues<Job>())
+    foreach (var threats in new[] {new List<string>(), new List<string> {"predators"}, new List<string> {"drifters"}})
+    foreach (var grain in new[] {0.0, 5000.0})
+    foreach (var mine in new[] {0, 1, 4})
+    {
+        giver.Job = job; town.Grain = grain;
+        var state = new QuestState { Quests = Enumerable.Range(0, mine).Select(i => { var q = Make(); q.Id = 50 + i; q.GiverId = 90 + i; q.SettlementId = 5; return q; }).ToList() };
+        var facts = new DialogueFacts { Day = 10, Threats = threats, Places = new() };
+        int had = state.Quests.Count;
+        var sign = QuestOffers.Offers(model, state, town, giver, "player-A", facts);
+        Check(state.Quests.Count == had, "asking changes nothing");
+        var talkTo = new DialogueSession { PlayerUid = "player-A", VillagerId = 7 };
+        offerTalk.Invoke(new DialogueEngine(model, localizer, state), new object[] {new DialogueReply(), giver, town, facts, talkTo});
+        Check((talkTo.Offered != null) == (sign == MarkerState.Available), $"offer marker agrees with the conversation: {job}/{string.Join(",", threats)}/{grain}/{mine}");
+        if (sign == MarkerState.Available) offered++; else refused++;
+        if (mine == 4) Check(sign == MarkerState.None, "no offers at four open quests");
+    }
+    Check(offered > 0 && refused > 0, $"both answers were tested ({offered} offers, {refused} refusals)");
+    Check(QuestOffers.Offers(model, new QuestState { Quests = new() {Make()} }, town, giver, "player-A", new DialogueFacts { Day = 10, Places = new(), Threats = new() }) == MarkerState.None, "a giver with an open quest shows that quest instead");
+    var shy = new CultureDef { Id = "shy", Customs = new() { QuarantineDays = 5 } }; cultures.Add(shy); town.CultureId = "shy";
+    giver.Job = Job.Elder; bool sawWaiting = false;
+    foreach (var job in Enum.GetValues<Job>()) foreach (var threats in new[] {new List<string>(), new List<string> {"predators"}})
+    {
+        giver.Job = job; var fresh = new QuestState(); var facts = new DialogueFacts { Day = 10, Threats = threats, Places = new() };
+        town.CultureId = "test"; var open = QuestOffers.Offers(model, fresh, town, giver, "player-A", facts);
+        town.CultureId = "shy"; var held2 = QuestOffers.Offers(model, fresh, town, giver, "player-A", facts);
+        Check(fresh.FirstSeen.Count == 0, "looking at a village does not start its newcomer clock");
+        Check(held2 == MarkerState.None, "no marker while a village keeps a newcomer waiting"); sawWaiting |= open == MarkerState.Available;
+    }
+    Check(sawWaiting, "newcomer case was tested"); town.CultureId = "test";
+    foreach (var (st, sg, yellow) in new[] {(MarkerState.Available, "!", true), (MarkerState.Active, "?", false), (MarkerState.Ready, "?", true)})
+        Check(MarkerRules.Sign(st) == sg && MarkerRules.Yellow(st) == yellow && (QuestMarkerRenderer.Color(st)[2] < 0.5) == yellow, $"the usual sign and colour: {st}");
+    giver.Job = default; town.Grain = 0;
+
     var letter = Make(QuestKind.Letter); var letters = new QuestState { Quests = new() {letter} };
     var letterNative = new DialogueEngine(model, localizer, letters);
     var destination = new DialogueSession { PlayerUid = "player-A", VillagerId = 8 };
@@ -110,13 +165,13 @@ static int Run()
     Check(MarkerRules.ForVillager(new[] {Make()}, "", 7, 1, empty) == MarkerState.None, "empty player identity rejected");
     Check(MarkerRules.ForVillager(new[] {Make()}, "player-A", -1, 1, empty) == MarkerState.None, "missing villager identity rejected");
 
-    var packet = new MarkerPacket { EntityIds = new long[] {11, 12}, States = new[] {1,2} };
+    var packet = new MarkerPacket { EntityIds = new long[] {11, 12}, States = new[] {2,3} };
     var roundTrip = SerializerUtil.Deserialize<MarkerPacket>(SerializerUtil.Serialize(packet));
     Check(roundTrip.ValidMarkers()[12] == MarkerState.Ready && roundTrip.ValidMarkers().Count == 2, "native protobuf packet roundtrip");
     Check(new MarkerPacket().ValidMarkers().Count == 0, "empty snapshot clears markers");
     Check(new MarkerPacket {EntityIds = new long[] {1}, States = Array.Empty<int>()}.ValidMarkers().Count == 0, "malformed packet rejected");
     Check(new MarkerPacket {EntityIds = Enumerable.Range(1,65).Select(i=>(long)i).ToArray(), States = Enumerable.Repeat(1,65).ToArray()}.ValidMarkers().Count == 0, "oversize packet rejected");
-    Check(new MarkerPacket {EntityIds = new long[] {-1,1,1,2}, States = new[] {2,1,2,9}}.ValidMarkers().Single().Value == MarkerState.Ready, "invalid IDs/states rejected, ready wins duplicate");
+    Check(new MarkerPacket {EntityIds = new long[] {-1,1,1,2}, States = new[] {3,1,3,9}}.ValidMarkers().Single().Value == MarkerState.Ready, "invalid IDs/states rejected, ready wins duplicate");
     // Map layer (minimap and world map).
     Check(MarkerRules.OnMap(0, 0, 250, 250) && MarkerRules.OnMap(125, 125, 250, 250) && MarkerRules.OnMap(250, 250, 250, 250), "inside the map");
     Check(!MarkerRules.OnMap(-1, 10, 250, 250) && !MarkerRules.OnMap(10, -1, 250, 250) && !MarkerRules.OnMap(251, 10, 250, 250) && !MarkerRules.OnMap(10, 251, 250, 250), "outside the map");
@@ -139,11 +194,11 @@ static void CheckLayer(Action<bool, string> check)
     check(true, "map layer is safe before the world is ready and after closing");
     var renderer = new QuestMarkerRenderer(null!, new ClientOptions());
     check(renderer.Current.Count == 0, "nothing before the first snapshot");
-    renderer.Accept(new MarkerPacket { EntityIds = new long[] {5}, States = new[] {2} });
+    renderer.Accept(new MarkerPacket { EntityIds = new long[] {5}, States = new[] {3} });
     check(renderer.Current.Single() is { Key: 5, Value: MarkerState.Ready }, "map and overhead share the snapshot");
     renderer.Clear(); check(renderer.Current.Count == 0, "leaving the world clears the map");
     var off = new QuestMarkerRenderer(null!, new ClientOptions { Enabled = false });
-    off.Accept(new MarkerPacket { EntityIds = new long[] {5}, States = new[] {2} });
+    off.Accept(new MarkerPacket { EntityIds = new long[] {5}, States = new[] {3} });
     check(off.Current.Count == 0, ".hhmarkers off also hides the map markers");
     var manager = typeof(Vintagestory.GameContent.WorldMapManager);
     var map = (Vintagestory.GameContent.WorldMapManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(manager);

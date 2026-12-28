@@ -18,7 +18,7 @@ Farmers no longer stand on one spot or stay home in winter. All through their wo
 
 ## Installation
 
-Back up the world before trying the add-on. Put `hheconomy_1.1.0.zip` in the server Mods folder alongside Hearth & Hold. The server creates `ModConfig/HHEconomy.json` on startup. Change the settings there and restart to reload them. Remove the ZIP and restart to disable the mod. Changes to crops, buildings, stocks and completed quests persist in the save. An enlarged farm stays on the ground, but without this add-on Hearth & Hold treats it as its original smaller size.
+Back up the world before trying the add-on. Put `hheconomy_1.1.1.zip` in the server Mods folder alongside Hearth & Hold. The server creates `ModConfig/HHEconomy.json` on startup. Change the settings there and restart to reload them. Remove the ZIP and restart to disable the mod. Changes to crops, buildings, stocks and completed quests persist in the save. An enlarged farm stays on the ground, but without this add-on Hearth & Hold treats it as its original smaller size.
 
 To build, set the [dependency paths](../README.md#build-and-test) and run `./package-addons.sh` at the repository root. Install only the ZIP you want from `dist/`.
 

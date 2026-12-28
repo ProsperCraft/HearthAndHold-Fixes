@@ -20,7 +20,10 @@ public sealed class QuestMarkersSystem : ModSystem
     ICoreClientAPI? client;
     QuestMarkerRenderer? renderer;
     long tick;
+    int turn;
     long errorLoggedAt = -60000;
+    QuestOffers? offers;
+    public QuestOffers? Offers => offers;
     readonly Dictionary<string, (string signature, long sent)> sent = new();
 
     public override void Start(ICoreAPI api)
@@ -36,19 +39,24 @@ public sealed class QuestMarkersSystem : ModSystem
             api.Logger.Warning("[QuestMarkers] Expected Hearth & Hold 0.11.2; markers disabled until compatibility is checked.");
             return;
         }
+        offers = new QuestOffers(api);
         api.Event.PlayerDisconnect += Disconnected;
         tick = api.Event.RegisterGameTickListener(Update, 1000);
-        api.Logger.Notification("[QuestMarkers] Personal active-quest and turn-in markers enabled (48 blocks overhead, 128 on the map).");
+        api.Logger.Notification("[QuestMarkers] Personal markers for available, active and finished quests enabled (48 blocks overhead, 128 on the map).");
     }
 
-    void Disconnected(IServerPlayer player) => sent.Remove(player.PlayerUID);
+    void Disconnected(IServerPlayer player) { sent.Remove(player.PlayerUID); offers?.Forget(player.PlayerUID); }
 
     void Update(float dt)
     {
         if (server == null) return;
         // All reads and packet generation run on the server's main tick thread.
         var quests = DialogueServer.Current?.QuestsForTower.Quests ?? new List<Quest>();
-        foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
+        offers?.Begin();
+        // Someone else goes first every second, so a busy village does not use up the time for everyone after it.
+        var players = server.World.AllOnlinePlayers.OfType<IServerPlayer>().ToArray();
+        if (players.Length > 0) turn = (turn + 1) % players.Length;
+        foreach (var player in players.Skip(turn).Concat(players.Take(turn)))
         {
             try { SendFor(player, quests); }
             catch (Exception e)
@@ -79,18 +87,19 @@ public sealed class QuestMarkersSystem : ModSystem
                 return true;
             });
         var markers = new List<(long id, MarkerState state)>();
-        if (owned.Length > 0)
-            foreach (var entity in server.World.GetEntitiesAround(player.Entity.Pos.XYZ, (float)MapRange, (float)MapRange,
-                e => e is HHVillager && e.Alive && e.Pos.Dimension == player.Entity.Pos.Dimension))
-            {
-                var npc = (HHVillager)entity;
-                // Travelling NPCs use HH's road dialogue, which has no normal quest hand-in.
-                if (npc.Bandit || npc.Raider || npc.WatchedAttributes.GetInt("hhRoad") > 0
-                    || npc.Pos.SquareDistanceTo(player.Entity.Pos) > MapRange * MapRange) continue;
-                var state = MarkerRules.ForVillager(owned, player.PlayerUID, npc.VillagerId, npc.SettlementId, held);
-                if (state != MarkerState.None) markers.Add((npc.EntityId, state));
-            }
-        markers = markers.OrderBy(m => m.id).Take(MarkerPacket.MaxMarkers).ToList();
+        // Travelling NPCs use HH's road dialogue, which has no normal quest hand-in.
+        var villagers = server.World.GetEntitiesAround(player.Entity.Pos.XYZ, (float)MapRange, (float)MapRange,
+                e => e is HHVillager && e.Alive && e.Pos.Dimension == player.Entity.Pos.Dimension).Cast<HHVillager>()
+            .Where(npc => !npc.Bandit && !npc.Raider && npc.WatchedAttributes.GetInt("hhRoad") <= 0
+                && npc.Pos.SquareDistanceTo(player.Entity.Pos) <= MapRange * MapRange).ToList();
+        offers?.Refresh(player, villagers);
+        foreach (var npc in villagers)
+        {
+            var state = MarkerRules.ForVillager(owned, player.PlayerUID, npc.VillagerId, npc.SettlementId, held);
+            if (state == MarkerState.None && offers != null) state = offers.For(player.PlayerUID, npc.VillagerId);
+            if (state != MarkerState.None) markers.Add((npc.EntityId, state));
+        }
+        markers = markers.OrderByDescending(m => m.state).ThenBy(m => m.id).Take(MarkerPacket.MaxMarkers).ToList();
         var signature = string.Join(";", markers.Select(m => $"{m.id}:{(int)m.state}"));
         long now = server.World.ElapsedMilliseconds;
         if (sent.TryGetValue(player.PlayerUID, out var last) && last.signature == signature && now - last.sent < 5000) return;

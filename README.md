@@ -9,14 +9,14 @@ ProsperCraft's six fixes and three optional add-ons for [Hearth & Hold](https://
 | Project | Side | Where to start |
 | --- | --- | --- |
 | [Village Parties 1.0.0](hh-party/) | Server and client | [Party commands](hh-party/PartySystem.cs) and [shared progress and payment](hh-party/Sharing.cs) |
-| [Village Economy and Farms 1.1.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
+| [Village Economy and Farms 1.1.1](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
 | [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
 | [Crypt Entrance Fix 1.0.0](hh-crypt-entrance/) | Server | [Buried flag correction](hh-crypt-entrance/src/CryptEntranceSystem.cs) |
-| [Village Quest Markers 1.1.0](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) [overhead renderer](prosperquestmarkers/QuestMarkerRenderer.cs) and [map layer](prosperquestmarkers/QuestMarkerMapLayer.cs) |
+| [Village Quest Markers 1.2.0](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [available quests](prosperquestmarkers/QuestOffers.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) [overhead renderer](prosperquestmarkers/QuestMarkerRenderer.cs) and [map layer](prosperquestmarkers/QuestMarkerMapLayer.cs) |
 
 ## Integration notes
 
@@ -50,7 +50,7 @@ To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem
 
 ### Village Quest Markers
 
-The [add-on](https://mods.vintagestory.at/prosperquestmarkers) tracks quests each player has accepted. The server sends personal markers within 128 blocks. The client draws a yellow question mark for active quests and gold for hand-ins: over villagers in sight within 48 blocks, and on the minimap and world map within 128 blocks. Point at one on the map to see whose quest it is, or turn off the "Quest markers" tab there. Use `.hhmarkers off` or `.hhmarkers on`. Keep the selection order aligned with village dialogue when a villager has several quests.
+The [add-on](https://mods.vintagestory.at/prosperquestmarkers) shows each player who has a quest for them. The server sends personal markers within 128 blocks. The client draws a yellow exclamation mark for a quest you can take, a silver question mark while it is open, and a yellow question mark for hand-ins and for the next person to question in an investigation: over villagers in sight within 48 blocks, and on the minimap and world map within 128 blocks. Point at one on the map to see whose quest it is, or turn off the "Quest markers" tab there. Use `.hhmarkers off` or `.hhmarkers on`. Keep the selection order aligned with village dialogue when a villager has several quests. `QuestOffers` calls `QuestBoard.Offer` with the facts `DialogueServer` builds for a conversation, for a few milliseconds a second at most, and keeps each answer for 15 seconds. It must not change the quest state: `Law.QuarantineLeft` records a first visit, so it runs on a copy.
 
 ## Build and test
 

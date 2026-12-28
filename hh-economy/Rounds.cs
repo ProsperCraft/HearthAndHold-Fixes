@@ -194,7 +194,7 @@ public static class Rounds
         foreach (var c in stop.Cells)
         {
             var ground = new BlockPos(stop.Farm.X + c.X, stop.Farm.Y + c.Y, stop.Farm.Z + c.Z, 0); var up = ground.UpCopy();
-            if (ba.GetChunkAtBlockPos(ground) == null || world.Claims.Get(ground) is { Length: > 0 }) continue;
+            if (ba.GetChunkAtBlockPos(ground) == null || Farms.Claimed(world, ground)) continue;
             var solid = ba.GetBlock(ground, BlockLayersAccess.Solid);
             if (c.Role == BlockRole.Water)
             {

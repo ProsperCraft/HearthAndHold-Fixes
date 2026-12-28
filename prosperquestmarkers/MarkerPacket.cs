@@ -16,7 +16,7 @@ public sealed class MarkerPacket
             || EntityIds.Length > MaxMarkers) return result;
         for (int i = 0; i < EntityIds.Length; i++)
         {
-            if (EntityIds[i] <= 0 || States[i] is not (1 or 2)) continue;
+            if (EntityIds[i] <= 0 || States[i] is < (int)MarkerState.Available or > (int)MarkerState.Ready) continue;
             var state = (MarkerState)States[i];
             if (!result.TryGetValue(EntityIds[i], out var previous) || state > previous)
                 result[EntityIds[i]] = state;

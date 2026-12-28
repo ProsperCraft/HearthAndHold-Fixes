@@ -13,7 +13,7 @@ public sealed class QuestMarkerRenderer : IRenderer
     readonly ClientOptions options;
     Dictionary<long, MarkerState> markers = new();
     readonly Dictionary<long, (long checkedAt, bool visible)> visibility = new();
-    LoadedTexture? activeTexture, readyTexture;
+    readonly Dictionary<MarkerState, LoadedTexture> textures = new();
     long receivedAt;
     bool disposed;
     public double RenderOrder => 1.1;
@@ -32,8 +32,8 @@ public sealed class QuestMarkerRenderer : IRenderer
     public IReadOnlyDictionary<long, MarkerState> Current => disposed || !options.Enabled || Environment.TickCount64 - receivedAt > 12000 ? Nothing : markers;
     static readonly Dictionary<long, MarkerState> Nothing = new();
 
-    /// <summary>Gold for a hand-in, yellow for a quest that is still open.</summary>
-    public static double[] Color(MarkerState state) => state == MarkerState.Ready ? new[] {1.0, 0.78, 0.12, 1.0} : new[] {1.0, 0.92, 0.15, 1.0};
+    /// <summary>Yellow for a quest to take or hand in, silver for one that is still open.</summary>
+    public static double[] Color(MarkerState state) => MarkerRules.Yellow(state) ? new[] {1.0, 0.85, 0.1, 1.0} : new[] {0.75, 0.77, 0.8, 1.0};
 
     public void Clear() { markers = new(); visibility.Clear(); receivedAt = 0; }
 
@@ -66,10 +66,7 @@ public sealed class QuestMarkerRenderer : IRenderer
             if (!double.IsFinite(screen.X) || !double.IsFinite(screen.Y) || screen.Z < 0) continue;
             var lifted = MatrixToolsd.Project(anchor.AddCopy(0, HatClearance, 0), api.Render.PerspectiveProjectionMat,
                 api.Render.PerspectiveViewMat, api.Render.FrameWidth, api.Render.FrameHeight);
-            LoadedTexture texture;
-            if (pair.Value == MarkerState.Ready)
-                texture = readyTexture ??= Texture(Color(MarkerState.Ready));
-            else texture = activeTexture ??= Texture(Color(MarkerState.Active));
+            if (!textures.TryGetValue(pair.Value, out var texture)) texture = textures[pair.Value] = Texture(pair.Value);
             float tagScale = NameTagScale(screen.Z);
             float scale = (float)RuntimeEnv.GUIScale * Math.Max(0.7f, tagScale);
             float width = texture.Width * scale, height = texture.Height * scale;
@@ -107,15 +104,16 @@ public sealed class QuestMarkerRenderer : IRenderer
         return 40 * (float)RuntimeEnv.GUIScale;
     }
 
-    LoadedTexture Texture(double[] color) => api.Gui.TextTexture.GenUnscaledTextTexture("?",
-        CairoFont.WhiteMediumText().WithFontSize(54).WithColor(color),
+    LoadedTexture Texture(MarkerState state) => api.Gui.TextTexture.GenUnscaledTextTexture(MarkerRules.Sign(state),
+        CairoFont.WhiteMediumText().WithFontSize(54).WithColor(Color(state)),
         new TextBackground { FillColor = new[] {0.0, 0.0, 0.0, 0.6}, Padding = 6, Radius = 9, Shade = false });
 
     public void Dispose()
     {
         if (disposed) return;
         disposed = true;
-        activeTexture?.Dispose(); readyTexture?.Dispose();
+        foreach (var texture in textures.Values) texture.Dispose();
+        textures.Clear();
         Clear();
     }
 }

@@ -1,5 +1,6 @@
 {
   "game:maplayer-questmarkers": "Quest markers",
   "map-active": "{0}: your quest is still open",
-  "map-ready": "{0}: ready to hand in"
+  "map-available": "{0}: has a quest for you",
+  "map-ready": "{0}: wants to talk about your quest"
 }

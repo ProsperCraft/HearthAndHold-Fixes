@@ -2,7 +2,8 @@ using HearthAndHold.Core.Settlements;
 
 namespace ProsperQuestMarkers;
 
-public enum MarkerState { None, Active, Ready }
+/// <summary>In order of importance: the highest one wins, and is drawn on top.</summary>
+public enum MarkerState { None, Available, Active, Ready }
 
 public static class MarkerRules
 {
@@ -21,7 +22,9 @@ public static class MarkerRules
         if (mine != null)
         {
             state = MarkerState.Active;
-            if (mine.Kind is not (QuestKind.Escort or QuestKind.Mystery))
+            // An investigation is ready once everyone who saw something has been heard. Then its giver wants a name.
+            if (mine.Kind == QuestKind.Mystery) state = mine.Status == QuestStatus.Ready ? MarkerState.Ready : state;
+            else if (mine.Kind != QuestKind.Escort)
             {
                 bool ready = mine.IsDelivery
                     ? held.TryGetValue(mine.Kind, out var amount) && amount >= mine.Needed
@@ -34,6 +37,23 @@ public static class MarkerRules
         if (quests.Any(q => q.PlayerUid == playerUid && q.Kind == QuestKind.Letter
             && q.Status == QuestStatus.Active && q.TargetSettlementId == settlementId))
             state = MarkerState.Ready;
+        if (quests.Any(q => q.PlayerUid == playerUid && q.SettlementId == settlementId && ToQuestion(q).Contains(villagerId)))
+            state = MarkerState.Ready;
         return state;
     }
+
+    /// <summary>Who to question next in an investigation. The giver names the first witness and each witness names the next one,
+    /// so only people the player has already been sent to are marked. The culprit and later witnesses stay secret.</summary>
+    public static IEnumerable<int> ToQuestion(Quest q)
+    {
+        if (q.Kind != QuestKind.Mystery || q.Status != QuestStatus.Active || q.Witnesses == null) yield break;
+        for (int i = 0; i < q.Witnesses.Count; i++)
+            if ((i == 0 || q.Heard?.Contains(q.Witnesses[i - 1]) == true) && q.Heard?.Contains(q.Witnesses[i]) != true) yield return q.Witnesses[i];
+    }
+
+    /// <summary>"!" for a quest not taken yet, "?" for one already taken.</summary>
+    public static string Sign(MarkerState state) => state == MarkerState.Available ? "!" : "?";
+
+    /// <summary>Yellow when there is something to do here now, silver while the quest is still open.</summary>
+    public static bool Yellow(MarkerState state) => state != MarkerState.Active;
 }

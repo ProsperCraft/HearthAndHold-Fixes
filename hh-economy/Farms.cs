@@ -82,6 +82,9 @@ public static class Farms
         return changed;
     }
 
+    /// <summary>Whether someone claimed this spot. The game answers null, not an empty list, where there is no claim in the whole region.</summary>
+    internal static bool Claimed(IWorldAccessor world, BlockPos pos) => world.Claims.Get(pos) is { Length: > 0 };
+
     static void Before(VillageSite site, Season season, ICoreServerAPI ____api, VillageSystem ____villages,
         SettlementSystem ____settlements, out List<BlockPos>? __state)
     {
@@ -110,7 +113,7 @@ public static class Farms
                     if (cell.Role != BlockRole.FenceGate && !daily) continue;
                     if (cell.Role == BlockRole.Fence && !field) continue;
                     var pos = new BlockPos(farm.X + cell.X, farm.Y + cell.Y, farm.Z + cell.Z, 0);
-                    if (world.Claims.Get(pos).Length > 0) continue;
+                    if (Claimed(world, pos)) continue;
                     Block here = ba.GetBlock(pos);
                     if (cell.Role != BlockRole.Crop)
                     {
@@ -118,7 +121,7 @@ public static class Farms
                         continue;
                     }
                     var below = pos.DownCopy();
-                    if (world.Claims.Get(below).Length > 0 || ba.GetBlockEntity(below) is not BlockEntityFarmland soil) continue;
+                    if (Claimed(world, below) || ba.GetBlockEntity(below) is not BlockEntityFarmland soil) continue;
                     Look(soil);
                     if (field && season == Season.Autumn && soil.HasRipeCrop())
                         (__state ??= new()).Add(pos);
@@ -164,7 +167,7 @@ public static class Farms
         }
         if (gate || cell.Y > 1 || !C.RaiseExposedFences || !block.Code.Path.StartsWith("woodenfence-")) return;
         var top = pos.UpCopy();
-        if (ba.GetBlock(top).Id != 0 || world.Claims.Get(top).Length > 0) return;
+        if (ba.GetBlock(top).Id != 0 || Claimed(world, top)) return;
         for (int x = -1; x <= 1; x++)
         for (int z = -1; z <= 1; z++)
         {
@@ -212,7 +215,7 @@ public static class Farms
                 {
                     var pos = new BlockPos(b.X + cell.X, b.Y + cell.Y, b.Z + cell.Z, 0);
                     if (world.BlockAccessor.GetBlock(pos) is BlockFenceGate gate && gate.IsOpened()
-                        && world.Claims.Get(pos).Length == 0)
+                        && !Claimed(world, pos))
                     {
                         if (Shut(world, pos, gate)) opened.Remove(pos); else blocked = true;
                     }

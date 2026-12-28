@@ -319,7 +319,7 @@ public static class Fields
                 var block = ba.GetBlock(pos, BlockLayersAccess.Solid);
                 if (block.Id == 0 || own.Contains((x, at, z))) continue;
                 if (!NaturalBlocks.IsNatural(block)) { answer = ("something built", 0); break; }
-                if (NaturalBlocks.IsGround(block)) { answer = (api.World.Claims.Get(pos) is { Length: > 0 } ? "a land claim" : null, at - y); break; }
+                if (NaturalBlocks.IsGround(block)) { answer = (Farms.Claimed(api.World, pos) ? "a land claim" : null, at - y); break; }
             }
             return seen[(x, z)] = answer;
         }

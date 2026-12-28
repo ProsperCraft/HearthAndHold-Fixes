@@ -86,7 +86,7 @@ public sealed class QuestMarkerMapLayer : MapLayer
         {
             map.TranslateWorldPosToViewPos(npc.Pos.XYZ, ref at);
             if (Math.Abs(args.X - map.Bounds.renderX - at.X) < radius && Math.Abs(args.Y - map.Bounds.renderY - at.Y) < radius)
-                hoverText.AppendLine(Lang.Get(state == MarkerState.Ready ? "prosperquestmarkers:map-ready" : "prosperquestmarkers:map-active", npc.GetName()));
+                hoverText.AppendLine(Lang.Get("prosperquestmarkers:map-" + state.ToString().ToLowerInvariant(), npc.GetName()));
         }
     }
 
@@ -95,7 +95,7 @@ public sealed class QuestMarkerMapLayer : MapLayer
         float scale = RuntimeEnv.GUIScale;
         if (scale != textureScale) { DisposeTextures(); textureScale = scale; }
         if (textures.TryGetValue(state, out var texture)) return texture;
-        return textures[state] = capi!.Gui.TextTexture.GenUnscaledTextTexture("?",
+        return textures[state] = capi!.Gui.TextTexture.GenUnscaledTextTexture(MarkerRules.Sign(state),
             CairoFont.WhiteMediumText().WithFontSize(FontSize * scale).WithColor(QuestMarkerRenderer.Color(state)),
             new TextBackground { FillColor = new[] {0.0, 0.0, 0.0, 0.75}, Padding = (int)Math.Ceiling(3 * scale), Radius = 6 * scale, Shade = false });
     }

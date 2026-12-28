@@ -3,6 +3,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The game cannot load a second DLL with the same name until it is restarted. A name per version lets a player who
+         rejoins after an update get the new one straight away. Keep it in step with modinfo.json; package.sh checks it. -->
+    <ModVersion>1.2.0</ModVersion>
+    <AssemblyName>ProsperQuestMarkers-$(ModVersion)</AssemblyName>
+    <RootNamespace>ProsperQuestMarkers</RootNamespace>
     <GenerateDependencyFile>false</GenerateDependencyFile>
   </PropertyGroup>
   <ItemGroup>
