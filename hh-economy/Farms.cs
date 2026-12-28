@@ -6,6 +6,7 @@ using HearthAndHold.Core.Settlements;
 using HearthAndHold.Core.Villages;
 using HearthAndHold.Settlements;
 using HearthAndHold.Villages;
+using HearthAndHold.World;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
@@ -61,6 +62,29 @@ public static class Farms
     public static bool Weed(string code) => code.StartsWith("game:tallgrass-", StringComparison.Ordinal)
         || code.StartsWith("game:flower-horsetail-", StringComparison.Ordinal) || code == "game:deadcrop";
 
+    static readonly string[] litter = { "looseboulders-", "loosestones-", "looseflints-", "looseores-", "loosestick", "flower-", "fern-", "tallfern", "mushroom-" };
+
+    /// <summary>Natural ground, loose stones or wild plants where a crop should stand. Never crops, snow, trees or anything built.</summary>
+    public static bool InTheWay(Block block) => block.Id != 0 && block.Code != null && !block.Code.Path.StartsWith("crop-", StringComparison.Ordinal) && NaturalBlocks.IsNatural(block)
+        && (NaturalBlocks.IsGround(block) && block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Gravel or EnumBlockMaterial.Sand or EnumBlockMaterial.Stone or EnumBlockMaterial.Ore
+            || litter.Any(p => block.Code.Path.StartsWith(p, StringComparison.Ordinal)));
+
+    /// <summary>Digs away what lies on top of a tile, up to three blocks high. True when there was something.</summary>
+    public static bool Dig(IWorldAccessor world, BlockPos tile, bool act = true)
+    {
+        var ba = world.BlockAccessor; var pos = tile.UpCopy(); bool any = false;
+        for (int up = 0; up < 3; up++, pos.Up())
+        {
+            var block = ba.GetBlock(pos, BlockLayersAccess.Solid);
+            if (!InTheWay(block) && !(any && block.Id != 0 && Weed(block.Code.ToString())) || Claimed(world, pos)) break;
+            any = true;
+            if (!act) break;
+            ba.SetBlock(0, pos, BlockLayersAccess.Solid);
+            ba.TriggerNeighbourBlockUpdate(pos);
+        }
+        return any;
+    }
+
     /// <summary>Buildings with gates or crops out in the open: farms, animal pens and house gardens. Holds are underground.</summary>
     public static bool Tended(string kind) => kind is not ("hold" or "paths" or "furnish" or "adopted");
 
@@ -100,16 +124,17 @@ public static class Farms
             var world = ____api.World;
             var ba = world.BlockAccessor;
             if (Fields.Improve(site, ____api, ____villages) is { } grown) serviced.Remove((site.SettlementId, grown));
-            foreach (var farm in site.Buildings.Where(b => b.Done && Tended(b.Kind)))
+            foreach (var farm in site.Buildings.Where(b => b.Done && (Tended(b.Kind) || b.Kind == "hold")))
             {
-                bool field = farm.Kind == "farm";
+                // Holds have a farm room underground, and nothing else in them that needs this.
+                bool hold = farm.Kind == "hold", field = hold || farm.Kind == "farm";
                 var key = (site.SettlementId, farm.Id);
                 var plan = ____villages.Placer.PlanOf(farm).Item1;
                 if (!____villages.Placer.AreaLoaded(StructurePlacer.Bounds(farm, plan))) continue;
                 bool daily = !serviced.TryGetValue(key, out long done) || done != day;
                 foreach (var cell in plan.Blocks)
                 {
-                    if (cell.Role is not (BlockRole.FenceGate or BlockRole.Fence or BlockRole.Crop)) continue;
+                    if (cell.Role is not (BlockRole.FenceGate or BlockRole.Fence or BlockRole.Crop) || hold && cell.Role != BlockRole.Crop) continue;
                     if (cell.Role != BlockRole.FenceGate && !daily) continue;
                     if (cell.Role == BlockRole.Fence && !field) continue;
                     var pos = new BlockPos(farm.X + cell.X, farm.Y + cell.Y, farm.Z + cell.Z, 0);
@@ -128,7 +153,8 @@ public static class Farms
                     // Weed all year, so the fields are clear when spring comes. The native planting pass skips every tile that is not empty.
                     if (Weed(here.Code.ToString()))
                         ba.SetBlock(0, pos);
-                    // Farmers plant the farms on their rounds. Nobody else puts anything back in a house garden.
+                    if (!field) Dig(world, below);
+                    // Farmers dig and plant the farms on their rounds. Nobody else puts anything back in a house garden.
                     if (!field) Planting.Plant(world, soil, pos, cell.Variant);
                 }
                 serviced[key] = day;

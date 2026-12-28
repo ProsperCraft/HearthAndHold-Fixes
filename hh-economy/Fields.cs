@@ -47,6 +47,7 @@ public static class Fields
 
     static bool Generate(ulong seed, StyleProfile st, ref BuildPlan __result)
     {
+        if (CaveSpec.Read(st?.Trade) is { } cave) { __result = Caves.Make(seed, cave); return false; }
         if (FieldSpec.Read(st?.Trade) is not { } spec) return true;
         __result = Make(seed, spec);
         return false;
@@ -166,13 +167,22 @@ public static class Fields
         if (rules.FarmScale < 1.25 && path == 0) return null;
         foreach (var farm in site.Buildings.Where(b => b.Done && b.Kind == "farm").ToList())
         {
-            if (tried.Contains((site.SettlementId, farm.Id))) continue;
+            if (tried.Contains((site.SettlementId, farm.Id)) || CaveSpec.Read(farm.StyleV2?.Trade) != null) continue;
             var now = FieldSpec.Read(farm.StyleV2?.Trade);
             if (now is { } n && n.Crops >= n.BaseCrops * Math.Min(2, rules.FarmScale) && n.Path >= path) continue;
             if (Try(site, farm, now, path, api, villages) is not { } answer) continue; // someone is in the way, look again later
             tried.Add((site.SettlementId, farm.Id));
             api.Logger.Notification("[HHEconomy] Village {0}, farm #{1}: {2}", site.SettlementId, farm.Id, answer);
             return farm.Id;
+        }
+        if (rules.FarmScale < 1.25) return null;
+        foreach (var hold in site.Buildings.Where(b => b.Done && b.Kind == "hold").ToList())
+        {
+            if (tried.Contains((site.SettlementId, hold.Id)) || site.Buildings.Any(b => CaveSpec.Read(b.StyleV2?.Trade)?.Hold == hold.Id)) continue;
+            if (Caves.Try(site, hold, api, villages) is not { } answer) continue;
+            tried.Add((site.SettlementId, hold.Id));
+            api.Logger.Notification("[HHEconomy] Village {0}, hold #{1}: {2}", site.SettlementId, hold.Id, answer);
+            return hold.Id;
         }
         return null;
     }
@@ -236,6 +246,9 @@ public static class Fields
         placer.Owned.Clear(); placer.Owned.UnionWith(own);
         try { placer.Step(next, pal, 0, 1, villages.CropStage()); }
         finally { placer.Owned.Clear(); }
+        // In winter Hearth and Hold has no crop to place and leaves whatever was there, even solid ground.
+        foreach (var c in bigger.Blocks.Where(c => c.Role is BlockRole.Farmland or BlockRole.Water))
+            Farms.Dig(api.World, new BlockPos(next.X + c.X, next.Y + c.Y, next.Z + c.Z, 0));
         lock (villages.Layer.Lock)
         {
             foreach (var p in props) site.Buildings.Remove(p);

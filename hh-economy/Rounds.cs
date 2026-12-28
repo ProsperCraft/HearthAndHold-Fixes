@@ -62,7 +62,7 @@ public static class Rounds
     sealed class Round
     {
         public string Farms = ""; public List<Stop> Stops = new(); public int At, Seen, Lap, Told = -1; public long Started, Arrived; public bool Busy; public RoutineTarget? Target;
-        public int Weeds, Planted, Harvested, Repaired;
+        public int Weeds, Planted, Harvested, Repaired, Dug;
     }
     static readonly Dictionary<long, Round> rounds = new();
     static bool failed, smartDoors;
@@ -109,7 +109,7 @@ public static class Rounds
             name = town.Name;
         }
         if (villages.SiteOf(entity.SettlementId) is not { } site) return null;
-        var farms = site.Buildings.Where(b => b.Done && b.Kind == "farm").ToList();
+        var farms = site.Buildings.Where(b => b.Done && (b.Kind is "farm" or "hold")).ToList();
         if (farms.Count == 0) return null;
         string shape = string.Join(";", farms.Select(f => $"{f.Id}:{f.X},{f.Z}:{f.StyleV2?.Trade}"));
         long now = api.World.ElapsedMilliseconds;
@@ -129,7 +129,11 @@ public static class Rounds
         // Someone may be talking to them, or the way may be shut. Do not get hung up on one spot.
         if (finished || r.Arrived == 0 && now - r.Started > 60000)
         {
-            r.At = (r.At + 1) % r.Stops.Count; r.Lap++; r.Seen++; r.Arrived = 0; r.Started = now; r.Target = null; stop = r.Stops[r.At];
+            // Two farmers never tend the same spot at once.
+            int tries = r.Stops.Count;
+            do { r.At = (r.At + 1) % r.Stops.Count; r.Seen++; }
+            while (--tries > 0 && rounds.Values.Any(o => o != r && o.Stops.Count > 0 && now - o.Started < 70000 && o.Stops[o.At].Stand.SquareDistanceTo(r.Stops[r.At].Stand) < 1.5));
+            r.Lap++; r.Arrived = 0; r.Started = now; r.Target = null; stop = r.Stops[r.At];
             if (r.Seen >= r.Stops.Count) Report(r, name, entity.GetName(), api);
         }
         if (r.Target == null)
@@ -145,14 +149,18 @@ public static class Rounds
         int day = (int)api.World.Calendar.TotalDays; r.Seen = 0;
         if (r.Told == day) return;
         r.Told = day;
-        api.Logger.Notification("[HHEconomy] {0}: {1} has checked every field. Weeded {2}, planted {3}, harvested {4}, repaired {5}", town, who, r.Weeds, r.Planted, r.Harvested, r.Repaired);
-        r.Weeds = r.Planted = r.Harvested = r.Repaired = 0;
+        api.Logger.Notification("[HHEconomy] {0}: {1} has checked every field. Weeded {2}, planted {3}, harvested {4}, repaired {5}, dug out {6}", town, who, r.Weeds, r.Planted, r.Harvested, r.Repaired, r.Dug);
+        r.Weeds = r.Planted = r.Harvested = r.Repaired = r.Dug = 0;
     }
 
     /// <summary>The places to stand, up one row and down the next, each with the tiles nearest to it.</summary>
     static List<Stop> Stops(PlacedBuilding farm, BuildPlan plan)
     {
         var marks = plan.MarkersOf(MarkerKind.Field).ToList();
+        // A hold only marks places along one wall. Walk the rows beside the water there too.
+        if (farm.Kind == "hold")
+            marks = plan.Blocks.Where(c => c.Role == BlockRole.Farmland && (c.X + c.Z) % 2 == 0 && new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(d => plan.Get(c.X + d.Item1, c.Y, c.Z + d.Item2)?.Role == BlockRole.Water))
+                .Select(c => new Marker(MarkerKind.Field, c.X, c.Y + 1, c.Z, 0)).ToList();
         bool alongZ = marks.Select(m => m.X).Distinct().Count() <= marks.Select(m => m.Z).Distinct().Count();
         var ordered = new List<Marker>(); bool back = false;
         foreach (var row in marks.GroupBy(m => alongZ ? m.X : m.Z).OrderBy(g => g.Key))
@@ -195,6 +203,8 @@ public static class Rounds
         {
             var ground = new BlockPos(stop.Farm.X + c.X, stop.Farm.Y + c.Y, stop.Farm.Z + c.Z, 0); var up = ground.UpCopy();
             if (ba.GetChunkAtBlockPos(ground) == null || Farms.Claimed(world, ground)) continue;
+            // A hillside or loose stones on top of the row. Farms enlarged in winter were left with these.
+            if (Farms.Dig(world, ground, r != null)) { jobs++; if (r == null) continue; r.Dug++; }
             var solid = ba.GetBlock(ground, BlockLayersAccess.Solid);
             if (c.Role == BlockRole.Water)
             {

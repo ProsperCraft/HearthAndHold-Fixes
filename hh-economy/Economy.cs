@@ -30,6 +30,7 @@ public sealed class Balance
     public double FarmScale = 2.5;
     public int FarmPathWidth = 2;
     public bool FarmerRounds = true;
+    public bool SpreadVillagers = true;
 
     public void Validate()
     {
@@ -68,6 +69,7 @@ public sealed class Economy : ModSystem
             harmony = new Harmony("prospercraft.hheconomy");
             Install(harmony, config);
             Rounds.Start(api);
+            Crowds.Start(api);
             api.Logger.Notification("[HHEconomy] Treasury, trade and settlement production enabled. Farm maintenance {0}", config.MaintainFarms);
         }
         catch (Exception ex)
@@ -88,12 +90,14 @@ public sealed class Economy : ModSystem
         h.Patch(AccessTools.Method(typeof(CaravanNet), "Daily"), transpiler: Hook(nameof(Dispatch)));
         h.Patch(AccessTools.Method(typeof(CaravanNet), "Arrive"), prefix: Hook(nameof(BeforeSale)), postfix: Hook(nameof(AfterSale)));
         if (config.MaintainFarms) Farms.Install(h);
+        if (config.SpreadVillagers) Crowds.Install(h);
     }
 
     public override void Dispose()
     {
         harmony?.UnpatchAll(harmony.Id);
         Farms.Clear();
+        Crowds.Clear();
     }
 
     static int Budget(Settlement town, int reward)

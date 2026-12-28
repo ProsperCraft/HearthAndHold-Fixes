@@ -1,3 +1,5 @@
+using HearthAndHold.Villages;
+using Vintagestory.API.Common;
 using System.Runtime.Loader;
 using System.Text.Json;
 using HarmonyLib;
@@ -71,6 +73,65 @@ static void Run()
     Check(!Farms.Improve(original,nutrients,50),"idempotent");
     Check(Farms.Weed("game:tallgrass-short-free") && Farms.Weed("game:flower-horsetail-free")
         && !Farms.Weed("game:crop-rye-1") && !Farms.Weed("game:chest-oak"),"weed scope");
+    Block Thing(int id, string code, EnumBlockMaterial kind, bool full = true)
+    {
+        var b = new Block { BlockId = id, Code = new AssetLocation(code), BlockMaterial = kind };
+        for (int i = 0; i < 6; i++) b.SideSolid[i] = full;
+        return b;
+    }
+    foreach (var b in new[] { Thing(1,"game:soil-low-normal",EnumBlockMaterial.Soil), Thing(2,"game:sand-granite",EnumBlockMaterial.Sand), Thing(3,"game:gravel-granite",EnumBlockMaterial.Gravel),
+        Thing(4,"game:rock-granite",EnumBlockMaterial.Stone), Thing(5,"game:looseboulders-granite-free",EnumBlockMaterial.Stone,false), Thing(6,"game:flower-catmint-free",EnumBlockMaterial.Plant,false) })
+        Check(Farms.InTheWay(b),"dig out "+b.Code);
+    foreach (var b in new[] { Thing(0,"game:air",EnumBlockMaterial.Air,false), Thing(7,"game:crop-flax-1",EnumBlockMaterial.Plant,false), Thing(8,"game:woodenfence-oak-ew-free",EnumBlockMaterial.Wood,false),
+        Thing(9,"game:packeddirt",EnumBlockMaterial.Soil), Thing(10,"game:farmland-moist-medium",EnumBlockMaterial.Soil), Thing(11,"game:cobblestone-granite",EnumBlockMaterial.Stone),
+        Thing(12,"game:log-grown-oak-ud",EnumBlockMaterial.Wood), Thing(13,"game:snowlayer-1",EnumBlockMaterial.Snow,false), Thing(14,"game:chest-east",EnumBlockMaterial.Wood,false), Thing(15,"game:cob-plain",EnumBlockMaterial.Soil) })
+        Check(!Farms.InTheWay(b),"leave "+b.Code);
+    // A room of 9 by 7 with a wall round it, an upper step along one side and a shut-off room behind the wall.
+    Crowds.Cell Room(int x, int y, int z) => x is >= 0 and <= 8 && z is >= 0 and <= 6 && y == (z == 6 ? 11 : 10) || x >= 10 && y == 10 ? Crowds.Cell.Open : Crowds.Cell.Shut;
+    var places = new Dictionary<int, Crowds.Place>();
+    RoutineTarget Want(double x, double z, long version, string? anim = null) => new() { Pos = new(x, 10, z), Version = version, Activity = Activity.Work, Anim = anim, Snap = anim != null };
+    var given = Enumerable.Range(1, 12).Select(id => Crowds.Assign(places, 1, id, Want(4.5, 3.5, 77), 100, Room)).ToList();
+    Check(given[0].Version == 77 && given[0].Pos.X == 4.5 && given[0].Pos.Z == 3.5,"the first one gets the wanted place");
+    Check(given.Skip(1).All(t => t.Pos.X is > 0 and < 9 && t.Pos.Z is > 0 and < 7 && t.Version != 77),"the others stay in the room");
+    for (int i = 0; i < 12; i++) for (int j = 0; j < i; j++) Check(given[i].Pos.DistanceTo(given[j].Pos) >= .95,"everyone has a place of their own");
+    Check(given.Take(6).All(t => given.Take(6).All(o => o == t || o.Pos.HorizontalSquareDistanceTo(t.Pos) >= 1.9 * 1.9)),"well apart while there is room");
+    Check(Enumerable.Range(1, 12).All(id => Crowds.Assign(places, 1, id, Want(4.5, 3.5, 77), 100.5, Room).Version == given[id - 1].Version),"they keep their place");
+    Check(Crowds.Assign(places, 2, 50, Want(4.5, 3.5, 77), 100.5, Room).Version == 77,"villages do not mix");
+    Check(Crowds.Assign(places, 1, 60, Want(4.5, 3.5, 77), 110, Room).Version == 77,"places of people who left are free again");
+    places.Clear();
+    Crowds.Assign(places, 1, 1, Want(2.5, 2.5, 5, "sitchairtable"), 1, Room); var stand = Crowds.Assign(places, 1, 2, Want(2.5, 2.5, 5, "sitchairtable"), 1, Room);
+    Check(stand.Anim == null && !stand.Snap,"no chair, so they stand");
+    places.Clear();
+    Crowds.Assign(places, 1, 1, Want(.5, .5, 9), 1, (_, _, _) => Crowds.Cell.Shut);
+    Check(Crowds.Assign(places, 1, 2, Want(.5, .5, 9), 1, (_, _, _) => Crowds.Cell.Shut).Version == 9,"nowhere to go, nothing changes");
+    foreach (int turn in new[] { 0, 1, 2, 3 }) foreach (ulong seed in new ulong[] { 3, 11, 42, 99, 12345 })
+    {
+        var hold = new PlacedBuilding { Id = 7, Kind = "hold", X = 500, Y = 150, Z = 900, Facing = (Facing)turn, Seed = seed, Households = [2, 3, 2], StyleV2 = new StyleProfile() };
+        var hp = hold.Plan(); var old = Caves.Room(hold, hp)!.Value;
+        Check(old.Crops == 42 && old.Beds.X2 - old.Beds.X1 + old.Beds.Z2 - old.Beds.Z1 == 12, "the farm room of a hold");
+        var taken = hp.Blocks.Where(c => c.Role is not (BlockRole.Wall or BlockRole.DungeonFloor)).Select(c => (hold.X + c.X, hold.Y + c.Y, hold.Z + c.Z)).ToHashSet();
+        var room = old.Beds.Grow(1); int fits = 0;
+        foreach (var (spec, x0, z0) in Caves.Choices(old.Beds, old.Crops, old.Entrance, 2.5, 7))
+        {
+            Check(CaveSpec.Read(spec.ToString()) == spec, "a cave is stored");
+            var dug = new PlacedBuilding { Id = 8, Kind = "farm", X = x0, Y = old.Y, Z = z0, Facing = Facing.South, Seed = seed, StyleV2 = new StyleProfile { Trade = spec.ToString() } };
+            var inside = spec.Opening().All(o => { var (dx, dz) = spec.Side switch { 0 => (-1, 0), 1 => (1, 0), 2 => (0, -1), _ => (0, 1) }; return room.Has(x0 + o.X + dx, z0 + o.Z + dz) && !room.Has(x0 + o.X, z0 + o.Z); });
+            if (!inside) throw new Exception($"opening {spec} {x0},{z0} {room}");
+            if (new Area(x0 + 1, z0 + 1, x0 + spec.SizeX, z0 + spec.SizeZ) is var r && r.X1 <= room.X2 && r.X2 >= room.X1 && r.Z1 <= room.Z2 && r.Z2 >= room.Z1) throw new Exception("rooms overlap");
+            bool clear = true;
+            for (int x = x0; clear && x <= x0 + spec.SizeX + 1; x++) for (int z = z0; clear && z <= z0 + spec.SizeZ + 1; z++) for (int y = old.Y - 1; clear && y <= old.Y + 5; y++) clear = !taken.Contains((x, y, z));
+            if (!clear) continue;
+            if (fits++ > 0) { if (fits > 40) break; continue; }
+            var cave = dug.Plan(); var water = cave.Blocks.Where(c => c.Role == BlockRole.Water).ToList();
+            Check(cave.SizeX == spec.SizeX + 2 && cave.SizeZ == spec.SizeZ + 2 && cave.Count(BlockRole.Crop) == spec.Crops && cave.Count(BlockRole.Farmland) == spec.Crops, "cave size");
+            Check((old.Crops + spec.Crops) / 42d is > 2.2 and < 2.8, "cave makes it about two and a half times as large");
+            Check(cave.Blocks.Where(c => c.Role == BlockRole.Farmland).All(c => water.Any(w => Math.Abs(w.X - c.X) + Math.Abs(w.Z - c.Z) <= 3)), "cave soil is watered");
+            Check(cave.Blocks.Where(c => c.Role == BlockRole.Light).All(c => Lamps.Mount(cave, c) == LampMount.Hang) && cave.Count(BlockRole.Light) >= 16, "lanterns hang");
+            Check(cave.MarkersOf(MarkerKind.Field).Count() >= 8 && cave.MarkersOf(MarkerKind.Door).Count() == 1, "places to work");
+            Check(Crowds.Assign([], 1, 1, Want(1, 1, 3), 1, Room).Version == 3, "sanity");
+        }
+        Check(fits > 0, $"a free side, facing {turn} seed {seed}");
+    }
     Check(Farms.Tended("farm") && Farms.Tended("cottage") && Farms.Tended("pen") && !Farms.Tended("hold") && !Farms.Tended("furnish"),"tended buildings");
     Check(Planting.Lives(-3,9,-12,27) && !Planting.Lives(-3,9,-1,32) && Planting.Lives(22,25,-1,32) && !Planting.Lives(22,29,-12,27) && !Planting.Lives(-20,-2,-40,27),"crops that live");
     foreach (var (w,l) in new[]{(7,7),(9,10),(7,18),(15,14),(25,20)})
