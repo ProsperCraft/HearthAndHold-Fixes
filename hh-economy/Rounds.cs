@@ -219,7 +219,7 @@ public static class Rounds
             }
             if (ba.GetBlockEntity(ground) is not BlockEntityFarmland soil)
             {
-                if (!NaturalBlocks.IsNatural(solid)) continue;
+                if (!NaturalBlocks.IsNatural(solid) || solid.Id == 0 && ba.GetBlock(ground, BlockLayersAccess.Fluid).Id != 0) continue;
                 jobs++; if (r == null) continue;
                 if ((pal ??= villages.PaletteFor(site)).Resolve(c, stop.Farm.Style, null) is { Id: not 0 } tilled) { ba.SetBlock(tilled.Id, ground); r.Repaired++; }
                 if (ba.GetBlockEntity(ground) is not BlockEntityFarmland made) continue;

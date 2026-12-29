@@ -39,6 +39,7 @@ public static class Farms
         HarmonyMethod Hook(string name) => new(typeof(Farms), name);
         h.Patch(AccessTools.Method(typeof(VillageLife), "Fields"), prefix: Hook(nameof(Before)), postfix: Hook(nameof(After)));
         Fields.Install(h);
+        Watering.Install(h);
         Rounds.Install(h);
         h.Patch(AccessTools.Method(typeof(LiveVillagerSystem), "Dissolve"), postfix: Hook(nameof(Left)));
         if (!C.ProtectCrops) return;
@@ -123,6 +124,13 @@ public static class Farms
             }
             var world = ____api.World;
             var ba = world.BlockAccessor;
+            if (C.GardenWater) foreach (var b in site.Buildings.Where(b => b.Done && (Tended(b.Kind) || b.Kind == "hold")).ToList())
+            {
+                if (serviced.TryGetValue((site.SettlementId, b.Id), out long last) && last == day || ____villages.Owned?.Invoke(site.SettlementId, b.Id) == true) continue;
+                var laid = ____villages.Placer.PlanOf(b).plan;
+                if (____villages.Placer.AreaLoaded(StructurePlacer.Bounds(b, laid)) && Watering.Convert(b, laid, site, ____api, ____villages) is { } watered)
+                    ____api.Logger.Notification("[HHEconomy] Village {0}, {1} #{2}: {3}", site.SettlementId, b.Kind, b.Id, watered);
+            }
             if (Fields.Improve(site, ____api, ____villages) is { } grown) serviced.Remove((site.SettlementId, grown));
             foreach (var farm in site.Buildings.Where(b => b.Done && (Tended(b.Kind) || b.Kind == "hold")))
             {

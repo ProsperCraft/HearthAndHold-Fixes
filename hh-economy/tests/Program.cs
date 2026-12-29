@@ -108,7 +108,7 @@ static void Run()
     {
         var hold = new PlacedBuilding { Id = 7, Kind = "hold", X = 500, Y = 150, Z = 900, Facing = (Facing)turn, Seed = seed, Households = [2, 3, 2], StyleV2 = new StyleProfile() };
         var hp = hold.Plan(); var old = Caves.Room(hold, hp)!.Value;
-        Check(old.Crops == 42 && old.Beds.X2 - old.Beds.X1 + old.Beds.Z2 - old.Beds.Z1 == 12, "the farm room of a hold");
+        Check(old.Crops == 40 && old.Beds.X2 - old.Beds.X1 + old.Beds.Z2 - old.Beds.Z1 == 12, "the farm room of a hold");
         var taken = hp.Blocks.Where(c => c.Role is not (BlockRole.Wall or BlockRole.DungeonFloor)).Select(c => (hold.X + c.X, hold.Y + c.Y, hold.Z + c.Z)).ToHashSet();
         var room = old.Beds.Grow(1); int fits = 0;
         foreach (var (spec, x0, z0) in Caves.Choices(old.Beds, old.Crops, old.Entrance, 2.5, 7))
@@ -123,9 +123,9 @@ static void Run()
             if (!clear) continue;
             if (fits++ > 0) { if (fits > 40) break; continue; }
             var cave = dug.Plan(); var water = cave.Blocks.Where(c => c.Role == BlockRole.Water).ToList();
-            Check(cave.SizeX == spec.SizeX + 2 && cave.SizeZ == spec.SizeZ + 2 && cave.Count(BlockRole.Crop) == spec.Crops && cave.Count(BlockRole.Farmland) == spec.Crops, "cave size");
+            Check(cave.SizeX == spec.SizeX + 2 && cave.SizeZ == spec.SizeZ + 2 && cave.Count(BlockRole.Crop) == cave.Count(BlockRole.Farmland) && cave.Count(BlockRole.Crop) >= spec.Crops * .9, "cave size");
             Check((old.Crops + spec.Crops) / 42d is > 2.2 and < 2.8, "cave makes it about two and a half times as large");
-            Check(cave.Blocks.Where(c => c.Role == BlockRole.Farmland).All(c => water.Any(w => Math.Abs(w.X - c.X) + Math.Abs(w.Z - c.Z) <= 3)), "cave soil is watered");
+            Check(cave.Blocks.Where(c => c.Role == BlockRole.Farmland).All(c => water.Any(w => Math.Max(Math.Abs(w.X - c.X), Math.Abs(w.Z - c.Z)) <= 1)), "cave soil is watered");
             Check(cave.Blocks.Where(c => c.Role == BlockRole.Light).All(c => Lamps.Mount(cave, c) == LampMount.Hang) && cave.Count(BlockRole.Light) >= 16, "lanterns hang");
             Check(cave.MarkersOf(MarkerKind.Field).Count() >= 8 && cave.MarkersOf(MarkerKind.Door).Count() == 1, "places to work");
             Check(Crowds.Assign([], 1, 1, Want(1, 1, 3), 1, Room).Version == 3, "sanity");
@@ -162,11 +162,47 @@ static void Run()
         {
             var big = Fields.Lay(small,shape,area,2,shape.Crops);
             var laid = big?.Plan().Blocks.ToList();
-            Check(laid != null && laid.Where(c=>c.Role==BlockRole.Farmland).All(c=>laid.Any(q=>q.Role==BlockRole.Water && Math.Max(Math.Abs(q.X-c.X),Math.Abs(q.Z-c.Z))<=4)),"laid farm is watered");
-            Check(big != null && big.Id==3 && Math.Abs((double)big.Plan().Blocks.Count(c=>c.Role==BlockRole.Crop)/shape.Crops-ratio)<.01,$"lay {turn} {seed} {area} {shape.Fence} {ratio}");
+            Check(laid != null && laid.Where(c=>c.Role==BlockRole.Farmland).All(c=>laid.Any(q=>q.Role==BlockRole.Water && Math.Max(Math.Abs(q.X-c.X),Math.Abs(q.Z-c.Z))<=1)),"laid farm is watered");
+            Check(big != null && big.Id==3 && Math.Abs((double)big.Plan().Blocks.Count(c=>c.Role==BlockRole.Crop)/shape.Crops-ratio)<.25,$"lay {turn} {seed} {area} {shape.Fence} {ratio}");
         }
         Check(Fields.Lay(small,shape,shape.Fence,2,shape.Crops) != null,"same size with path");
     }
+    // Watering: every tile in every kind of plot is next to water, in all shapes and directions.
+    var tally = new SortedDictionary<string, (int Plots, int Before, int After, int Water, int Far)>();
+    foreach (string kind in new[] { "farm", "cottage", "tavern", "smithy", "storehouse", "pen", "shrine", "well", "hold" })
+    foreach (int version in new[] { 1, 3 }) foreach (int turn in new[] { 0, 1, 2, 3 }) for (ulong seed = 1; seed <= 80; seed++)
+    {
+        if (kind == "hold" && (version == 1 || seed > 12) || version == 1 && kind is "shrine" or "pen") continue;
+        var b = new PlacedBuilding { Id = 5, Kind = kind, Facing = (Facing)turn, Seed = seed, GenVersion = version, StyleV2 = new StyleProfile(), Households = kind == "hold" ? [2, 3] : null };
+        b.StyleV2.Garden = true; if (seed % 3 == 0) b.StyleV2.Decor.Add("flowers");
+        rules.GardenWater = false; BuildPlan dry; try { dry = b.Plan(); } catch (ArgumentException) { rules.GardenWater = true; continue; }
+        rules.GardenWater = true; var plan = b.Plan();
+        int crops = dry.Count(BlockRole.Crop);
+        if (crops == 0) { Check(plan.Blocks.SequenceEqual(dry.Blocks) && plan.Markers.SequenceEqual(dry.Markers), "no plot, no change"); continue; }
+        var water = plan.Blocks.Where(c => c.Role == BlockRole.Water).ToList(); var soil = plan.Blocks.Where(c => c.Role == BlockRole.Farmland).ToList();
+        string name = $"{kind} v{version} turn {turn} seed {seed}";
+        Check(soil.All(c => water.Any(w => w.Y == c.Y && Math.Abs(w.X - c.X) <= 1 && Math.Abs(w.Z - c.Z) <= 1)), "next to water: " + name);
+        Check(soil.All(c => plan.Get(c.X, c.Y + 1, c.Z)?.Role is not (null or BlockRole.Air)) && plan.Count(BlockRole.Crop) >= crops * .7, "crops: " + name);
+        foreach (var w in water.Where(w => dry.Get(w.X, w.Y, w.Z)?.Role != BlockRole.Water))
+        {
+            Check(dry.Get(w.X, w.Y, w.Z)?.Role is BlockRole.Farmland or BlockRole.Grass && plan.Get(w.X, w.Y + 1, w.Z)?.Role == BlockRole.Air, "only soil or a flower bed becomes water: " + name);
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                Check(plan.Get(w.X + dx, w.Y, w.Z + dz)?.Role is BlockRole.Farmland or BlockRole.Grass or BlockRole.Path or BlockRole.DungeonFloor or BlockRole.Wall or BlockRole.Foundation or BlockRole.Floor, "water is enclosed: " + name + " " + plan.Get(w.X + dx, w.Y, w.Z + dz)?.Role);
+                Check(plan.Get(w.X + dx, w.Y + 1, w.Z + dz)?.Role != BlockRole.FenceGate, "dry behind the gate: " + name);
+            }
+        }
+        Check(plan.MarkersOf(MarkerKind.Field).All(m => plan.Get(m.X, m.Y - 1, m.Z)?.Role != BlockRole.Water) && plan.Markers.Count == dry.Markers.Count, "nobody stands in water: " + name);
+        Check(plan.Blocks.Where(c => c.Role is BlockRole.Fence or BlockRole.FenceGate or BlockRole.Hay).SequenceEqual(dry.Blocks.Where(c => c.Role is BlockRole.Fence or BlockRole.FenceGate or BlockRole.Hay)), "fence stays: " + name);
+        var was = dry.Blocks.Where(c => c.Role == BlockRole.Water).ToList();
+        int far = dry.Blocks.Count(c => c.Role == BlockRole.Farmland && !was.Any(w => w.Y == c.Y && Math.Max(Math.Abs(w.X - c.X), Math.Abs(w.Z - c.Z)) <= 1));
+        var t = tally.GetValueOrDefault(kind); tally[kind] = (t.Plots + 1, t.Before + crops, t.After + plan.Count(BlockRole.Crop), t.Water + water.Count, t.Far + far);
+    }
+    foreach (var (k, t) in tally) Console.WriteLine($"{k}: {t.Plots} plans with crops, {t.Before} crop tiles before ({t.Far} not next to water), {t.After} after, {t.Water} water blocks");
+    Check(tally.ContainsKey("farm") && tally.ContainsKey("cottage") && tally.ContainsKey("hold"), "farms, house gardens and holds");
+    void Draw(string title, BuildPlan plan, int y = 0) { Console.WriteLine(title); for (int z = 0; z < plan.SizeZ; z++) Console.WriteLine("  " + string.Concat(Enumerable.Range(0, plan.SizeX).Select(x => plan.Get(x, y + 1, z)?.Role is BlockRole.FenceGate ? 'G' : plan.Get(x, y + 1, z)?.Role is BlockRole.Fence ? '|' : plan.Get(x, y, z)?.Role switch { BlockRole.Water => '~', BlockRole.Farmland => 'f', BlockRole.Path => '.', null => ' ', _ => '#' }))); }
+    foreach (var size in new[] { new FieldSpec(15, 11, 4, 5, 2, 42), new FieldSpec(9, 16, 5, 4, 2, 72) }) Draw($"enlarged farm {size.Width}x{size.Length}", new PlacedBuilding { Kind = "farm", Facing = Facing.South, Seed = 4, StyleV2 = new StyleProfile { Trade = size.ToString() } }.Plan());
+    for (ulong seed = 1, shown = 0; shown < 3 && seed < 200; seed++) { var b = new PlacedBuilding { Kind = "cottage", Facing = Facing.South, Seed = seed, StyleV2 = new StyleProfile { Garden = true } }; if (b.Plan() is { } p && p.Count(BlockRole.Crop) > 0) { shown++; Draw("cottage " + seed, p); } }
     try { new Balance{ MaxQuestShare=double.NaN }.Validate(); throw new Exception("invalid configuration"); }
     catch(ArgumentException) { count++; }
     if (Environment.GetEnvironmentVariable("HH_TEST_SNAPSHOT") is string file)

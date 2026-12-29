@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and add-ons
 
-ProsperCraft's six fixes and three optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's six fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
 
@@ -9,13 +9,14 @@ ProsperCraft's six fixes and three optional add-ons for [Hearth & Hold](https://
 | Project | Side | Where to start |
 | --- | --- | --- |
 | [Village Parties 1.0.0](hh-party/) | Server and client | [Party commands](hh-party/PartySystem.cs) and [shared progress and payment](hh-party/Sharing.cs) |
-| [Village Economy and Farms 1.1.2](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
+| [Village Economy and Farms 1.2.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs), [watering](hh-economy/Watering.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
 | [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
 | [Crypt Entrance Fix 1.0.0](hh-crypt-entrance/) | Server | [Buried flag correction](hh-crypt-entrance/src/CryptEntranceSystem.cs) |
+| [Village Protection 1.0.0](hh-village-protection/) | Server | [What belongs to a village](hh-village-protection/VillageProperty.cs), [access and explosion hooks](hh-village-protection/Protection.cs) and [copper anvils](hh-village-protection/Anvils.cs) |
 | [Village Quest Markers 1.2.0](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [available quests](prosperquestmarkers/QuestOffers.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) [overhead renderer](prosperquestmarkers/QuestMarkerRenderer.cs) and [map layer](prosperquestmarkers/QuestMarkerMapLayer.cs) |
 
 ## Integration notes

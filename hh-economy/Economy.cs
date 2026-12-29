@@ -31,6 +31,7 @@ public sealed class Balance
     public int FarmPathWidth = 2;
     public bool FarmerRounds = true;
     public bool SpreadVillagers = true;
+    public bool GardenWater = true;
 
     public void Validate()
     {

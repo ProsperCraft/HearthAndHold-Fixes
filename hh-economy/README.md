@@ -1,6 +1,6 @@
 # Village Economy and Farms
 
-A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.7–1.22.8. [Download on ModDB](https://mods.vintagestory.at/hheconomy). Made 100% with AI.
+A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.8. [Download on ModDB](https://mods.vintagestory.at/hheconomy). Made 100% with AI.
 
 ## What changes for players
 
@@ -12,7 +12,9 @@ Roads must still reach footpath grade and the exporting village needs cargo and 
 
 Village farms grow to two to three times their size, behind a normal fence with a level path two blocks wide all round it. Animals cannot step over the fence from higher ground that way. A farm only grows onto free, natural, unclaimed and fairly level land, and only while no player is standing there. Its gate stays where it was, under a small arch of fence. Farms without room keep their size and still get the path if it fits. The server log says what happened to each farm.
 
-Holds in the mountains grow their food in a small room underground. They get a second farm room dug next to it, about one and a half times as large, with its own water channel and lanterns. It is only dug where a full block of natural rock is left all round, never into other rooms, caves, anything built or claimed land. Farmers look after both rooms like any field.
+Every plot is watered like a good garden: one water block in the middle of each three by three tiles, so no crop is more than one step from water. Before, a field had a single channel, which left the outer rows slow, and house gardens had no water at all. Soil next to water stays 75% moist and grows at nearly full speed. Three steps away that drops to 58%, and without water a crop stops growing whenever the soil dries out. Fields, house gardens and the farm rooms of holds that already exist are changed over in place the first time their village is visited. Standing crops stay, except where the water goes. House gardens that players bought are left alone.
+
+Holds in the mountains grow their food in a small room underground. They get a second farm room dug next to it, about one and a half times as large, with its own water and lanterns. It is only dug where a full block of natural rock is left all round, never into other rooms, caves, anything built or claimed land. Farmers look after both rooms like any field.
 
 Every villager gets a place of their own. Hearth & Hold sends all guards of a post, everyone at the same hearth and anyone without a free chair to one and the same point, where they stand inside each other. Now the next one goes to a free spot nearby in the same room.
 
@@ -22,7 +24,7 @@ Farmers no longer stand on one spot or stay home in winter. All through their wo
 
 ## Installation
 
-Back up the world before trying the add-on. Put `hheconomy_1.1.2.zip` in the server Mods folder alongside Hearth & Hold. The server creates `ModConfig/HHEconomy.json` on startup. Change the settings there and restart to reload them. Remove the ZIP and restart to disable the mod. Changes to crops, buildings, stocks and completed quests persist in the save. An enlarged farm stays on the ground, but without this add-on Hearth & Hold treats it as its original smaller size.
+Back up the world before trying the add-on. Put `hheconomy_1.2.0.zip` in the server Mods folder alongside Hearth & Hold. The server creates `ModConfig/HHEconomy.json` on startup. Change the settings there and restart to reload them. Remove the ZIP and restart to disable the mod. Changes to crops, buildings, stocks and completed quests persist in the save. An enlarged farm stays on the ground, but without this add-on Hearth & Hold treats it as its original smaller size.
 
 To build, set the [dependency paths](../README.md#build-and-test) and run `./package-addons.sh` at the repository root. Install only the ZIP you want from `dist/`.
 
@@ -51,6 +53,7 @@ To build, set the [dependency paths](../README.md#build-and-test) and run `./pac
 | FarmScale | 2.5 | Size a farm aims for, in crop tiles, compared with the original. Up to 3. Set 1 to leave farm sizes alone |
 | FarmerRounds | true | Farmers check and tend the fields all day, in every season |
 | SpreadVillagers | true | Give every villager a place of their own instead of stacking them |
+| GardenWater | true | One water block in the middle of every three by three tiles of a plot. False keeps the original single channel for new farms, but does not change converted ones back |
 | FarmPathWidth | 2 | Width of the level path round a farm. 0 to 4 |
 
 Daily balances retain fractions. Only whole gears are spendable. The recovery income and emergency food are simulated. They never remove items from players or their chests.

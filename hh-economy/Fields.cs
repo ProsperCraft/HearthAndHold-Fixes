@@ -138,7 +138,7 @@ public static class Fields
         return found.OrderBy(c => c.Score).Select(c => (c.Item1, c.Ratio));
     }
 
-    /// <summary>The building that fills this outline with the gate and the water channel exactly where they were.</summary>
+    /// <summary>The building that fills this outline with the gate exactly where it was. Without garden watering the water channel stays put as well.</summary>
     public static PlacedBuilding? Lay(PlacedBuilding old, Shape s, Area a, int path, int baseCrops)
     {
         var (length, width) = s.Out.X != 0 ? (a.X2 - a.X1 - 1, a.Z2 - a.Z1 - 1) : (a.Z2 - a.Z1 - 1, a.X2 - a.X1 - 1);
@@ -154,7 +154,7 @@ public static class Fields
             var plan = b.Plan();
             var fence = plan.Blocks.Where(c => c.Role == BlockRole.Fence).ToList();
             b.X = a.X1 - fence.Min(c => c.X); b.Z = a.Z1 - fence.Min(c => c.Z);
-            if (Shape.Of(b, plan) is { } n && n.Fence == a && n.Gate == s.Gate && s.Water.IsSubsetOf(n.Water)) return b;
+            if (Shape.Of(b, plan) is { } n && n.Fence == a && n.Gate == s.Gate && (Economy.Rules.GardenWater || s.Water.IsSubsetOf(n.Water))) return b;
         }
         return null;
     }
@@ -241,6 +241,12 @@ public static class Fields
         {
             spot.Set(next.X + c.X, next.Y + c.Y, next.Z + c.Z);
             if (own.Contains((spot.X, spot.Y, spot.Z)) && ba.GetBlock(spot, BlockLayersAccess.Solid).Id != 0) ba.SetBlock(0, spot, BlockLayersAccess.Solid);
+        }
+        // The other way round, the old channel becomes soil.
+        foreach (var c in bigger.Blocks.Where(c => c.Role == BlockRole.Farmland))
+        {
+            spot.Set(next.X + c.X, next.Y + c.Y, next.Z + c.Z);
+            if (shape.Water.Contains((spot.X, spot.Z)) && ba.GetBlock(spot, BlockLayersAccess.Fluid).Id != 0) ba.SetBlock(0, spot, BlockLayersAccess.Fluid);
         }
         placer.Clear(own, farm.Y);
         placer.Owned.Clear(); placer.Owned.UnionWith(own);
