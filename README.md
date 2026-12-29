@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and add-ons
 
-ProsperCraft's six fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's seven fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
 
@@ -11,6 +11,7 @@ ProsperCraft's six fixes and four optional add-ons for [Hearth & Hold](https://m
 | [Village Parties 1.0.0](hh-party/) | Server and client | [Party commands](hh-party/PartySystem.cs) and [shared progress and payment](hh-party/Sharing.cs) |
 | [Village Economy and Farms 1.2.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs), [watering](hh-economy/Watering.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
+| [Wall Fix 1.0.0](hh-wall-fix/) | Server | [Wall material rule](hh-wall-fix/src/WallRules.cs) and [closing standing walls](hh-wall-fix/src/WallFixSystem.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
@@ -26,6 +27,12 @@ ProsperCraft's six fixes and four optional add-ons for [Hearth & Hold](https://m
 In the window branch of `BlockPalette.Patterns`, use a pane ending in `-ns` for an east–west wall and `-ew` for a north–south wall. The wall axis and the game's pane suffix run perpendicular to each other. Apply this mapping once. Disable the [standalone patch](https://mods.vintagestory.at/hhwindowfix) when testing a native fix or the postfix can swap the suffix back.
 
 **Existing saves** — Version 1.0.0 never repaired existing windows, because it looked for the villages before it could find them. Use 1.0.1 or later. The [repair pass](hh-window-fix/src/WindowFixSystem.cs) is separate from new placement. Back up a world before testing it. It checks leaded panes within 20 blocks on each horizontal axis and from 6 below to 24 above a completed building's anchor. It skips ambiguous layouts. Player-built panes can be affected and building areas can overlap. The save records each building as checked even if its repair throws an exception.
+
+### Peat brick walls
+
+`BlockPalette.WallPatterns` answers wall material `peatbrick` with `peatbrick`, then `cob-none`. The game's `peatbrick` is one loose brick, but it is registered as a block, so the first pattern always resolves and the wall is built from floating bricks. Only the `tundraherders` culture lists this material.
+
+To integrate it, drop `peatbrick` from that pattern list, or take it out of `wallMaterials` in `tundraherders.json`. Saved buildings keep the material name in their style, so the pattern list also covers houses that are rebuilt. The [standalone fix](https://mods.vintagestory.at/hhwallfix) also closes standing walls once per building, when all of its wall cells are loaded: it plans the building again and replaces `game:peatbrick` only where the plan has a wall of that material.
 
 ### Chat text
 

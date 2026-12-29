@@ -1,0 +1,14 @@
+{
+  "type": "code",
+  "modid": "hhwallfix",
+  "name": "Hearth & Hold Wall Fix",
+  "authors": ["ProsperCraft"],
+  "version": "1.0.0",
+  "side": "server",
+  "requiredOnClient": false,
+  "description": "Server-only. Tundra villages of Hearth & Hold 0.11.2 build some houses out of single loose peat bricks, which leaves gaps where the walls should be. This builds those walls from cob, and closes the walls of houses that already stand once their area loads.",
+  "dependencies": {
+    "game": "1.22.8",
+    "hearthandhold": "0.11.2"
+  }
+}
