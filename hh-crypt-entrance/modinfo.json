@@ -3,9 +3,9 @@
   "modid": "hhcryptentrance",
   "name": "Hearth & Hold Crypt Entrance Fix",
   "authors": ["ProsperCraft"],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "side": "server",
   "requiredOnClient": false,
-  "description": "Server-only. New Hearth & Hold crypts get their stairway to the surface. In 0.11.2 every crypt is built sealed instead of the configured share (BuriedCryptChance, 20% by default). Crypts that already exist are not changed.",
-  "dependencies": { "game": "1.22.0", "hearthandhold": "0.11.2" }
+  "description": "Server-only. Hearth & Hold crypts get their stairway to the surface. In 0.11.2 every crypt is built sealed instead of the configured share (BuriedCryptChance, 20% by default). Crypts that already exist are opened once their land loads, and coral reef that ended up inside a crypt is cleared. Crypts that are meant to be buried stay buried.",
+  "dependencies": { "game": "1.22.8", "hearthandhold": "0.11.2" }
 }

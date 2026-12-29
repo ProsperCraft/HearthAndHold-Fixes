@@ -50,6 +50,32 @@ foreach (var kind in new[] { "mega", "burnedtree", "ruin-tower" })
     Check(kind + " is not changed", other.Beds == CryptEntranceSystem.UnsetBeds);
 }
 
+// crypts that already stand: only the missing stairway is added, in every direction the crypt can face
+for (int i = 0; i < 400; i++)
+{
+    var old = Crypt((ulong)i * 7919 + 3, i % 4);
+    string name = $"old crypt {i}";
+    var was = old.Plan();
+    var fix = CryptRepair.Open(old);
+    Check(name + ": is recognised", CryptRepair.WronglySealed(old) && Open(fix.Plan));
+    var a = was.Blocks.ToDictionary(c => (c.X, c.Y, c.Z));
+    var b = fix.Plan.Blocks.ToDictionary(c => (X: c.X + fix.Shift.X, c.Y, Z: c.Z + fix.Shift.Z));
+    var changed = fix.New.Select(c => (X: c.X + fix.Shift.X, c.Y, Z: c.Z + fix.Shift.Z)).ToHashSet();
+    Check(name + ": nothing of the old crypt is dropped", a.Keys.All(b.ContainsKey));
+    Check(name + ": every other cell is identical", b.Where(c => !changed.Contains(c.Key)).All(c => a[c.Key].Role == c.Value.Role && a[c.Key].Facing == c.Value.Facing && a[c.Key].Variant == c.Value.Variant));
+    Check(name + ": only walls are cut, never loot or furniture", changed.Where(a.ContainsKey).All(k => a[k].Role is BlockRole.DungeonWall or BlockRole.DungeonFloor));
+    Check(name + ": only the top of the stairs changes", changed.All(c => c.Y >= -7) && changed.Count < 260);
+    var sides = CryptRepair.OpenSides(fix).ToList();
+    Check(name + ": below ground the stairway has walls all round", sides.Count > 0 && sides.All(c => c.Y >= 0));
+    Marker m = was.MarkersOf(MarkerKind.Entrance).First(), n = fix.Plan.MarkersOf(MarkerKind.Entrance).First();
+    Check(name + ": the entrance stays put", (m.X, m.Z) == (n.X + fix.Shift.X, n.Z + fix.Shift.Z));
+}
+Check("a crypt meant to be buried is not opened", !CryptRepair.WronglySealed(buried));
+Check("an open crypt is not opened again", !CryptRepair.WronglySealed(new PlacedBuilding { Kind = "dungeon-crypt", Beds = 0 }));
+Check("a megastructure is not a crypt", !CryptRepair.WronglySealed(new PlacedBuilding { Kind = "mega" }));
+foreach (var reef in new[] { "reefblock-tan", "reefstructure-green", "coral-shelf-short-tan-1" }) Check(reef + " is reef", CryptRepair.IsReef("game", reef));
+foreach (var no in new[] { "stonebricks-andesite", "chest-east", "rock-andesite", "planks-oak-ud" }) Check(no + " is no reef", !CryptRepair.IsReef("game", no));
+
 var target = CryptEntranceSystem.FindPlan();
 Check("site planner found", target != null);
 var before = PatchProcessor.GetOriginalInstructions(target).ToList();

@@ -1,0 +1,14 @@
+{
+  "type": "code",
+  "modid": "hhicefix",
+  "name": "Hearth & Hold Ice Fix",
+  "authors": ["ProsperCraft"],
+  "version": "1.0.0",
+  "side": "server",
+  "requiredOnClient": false,
+  "description": "Server-only. Hearth & Hold 0.11.2 does not see glacier ice as ground, so towns on a glacier are built under the ice with their doors blocked. This builds new towns on top of the ice, and digs out the paths and doors of towns that are already buried, with a stairway up from each door.",
+  "dependencies": {
+    "game": "1.22.8",
+    "hearthandhold": "0.11.2"
+  }
+}

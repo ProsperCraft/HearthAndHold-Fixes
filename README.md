@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and add-ons
 
-ProsperCraft's seven fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's eight fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
 
@@ -12,11 +12,12 @@ ProsperCraft's seven fixes and four optional add-ons for [Hearth & Hold](https:/
 | [Village Economy and Farms 1.2.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs), [watering](hh-economy/Watering.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
 | [Wall Fix 1.0.0](hh-wall-fix/) | Server | [Wall material rule](hh-wall-fix/src/WallRules.cs) and [closing standing walls](hh-wall-fix/src/WallFixSystem.cs) |
+| [Ice Fix 1.0.0](hh-ice-fix/) | Server | [Ground rule and digging out old towns](hh-ice-fix/src/IceFixSystem.cs) and [what to dig](hh-ice-fix/src/Digger.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
 | [Rumour Hints 1.0.0](hh-rumour-hints/) | Server | [Hint wording and rules](hh-rumour-hints/src/HintRules.cs) and [dialogue hook](hh-rumour-hints/src/RumourHintsSystem.cs) |
-| [Crypt Entrance Fix 1.0.0](hh-crypt-entrance/) | Server | [Buried flag correction](hh-crypt-entrance/src/CryptEntranceSystem.cs) |
+| [Crypt Entrance Fix 1.1.0](hh-crypt-entrance/) | Server | [Buried flag correction and repair pass](hh-crypt-entrance/src/CryptEntranceSystem.cs) and [what a standing crypt is missing](hh-crypt-entrance/src/CryptRepair.cs) |
 | [Village Protection 1.0.0](hh-village-protection/) | Server | [What belongs to a village](hh-village-protection/VillageProperty.cs), [access and explosion hooks](hh-village-protection/Protection.cs) and [copper anvils](hh-village-protection/Anvils.cs) |
 | [Village Quest Markers 1.2.0](prosperquestmarkers/) | Server and client | [Quest rules](prosperquestmarkers/MarkerRules.cs), [available quests](prosperquestmarkers/QuestOffers.cs), [networking](prosperquestmarkers/QuestMarkersSystem.cs) [overhead renderer](prosperquestmarkers/QuestMarkerRenderer.cs) and [map layer](prosperquestmarkers/QuestMarkerMapLayer.cs) |
 
@@ -33,6 +34,12 @@ In the window branch of `BlockPalette.Patterns`, use a pane ending in `-ns` for 
 `BlockPalette.WallPatterns` answers wall material `peatbrick` with `peatbrick`, then `cob-none`. The game's `peatbrick` is one loose brick, but it is registered as a block, so the first pattern always resolves and the wall is built from floating bricks. Only the `tundraherders` culture lists this material.
 
 To integrate it, drop `peatbrick` from that pattern list, or take it out of `wallMaterials` in `tundraherders.json`. Saved buildings keep the material name in their style, so the pattern list also covers houses that are rebuilt. The [standalone fix](https://mods.vintagestory.at/hhwallfix) also closes standing walls once per building, when all of its wall cells are loaded: it plans the building again and replaces `game:peatbrick` only where the plan has a wall of that material.
+
+### Towns under glacier ice
+
+`NaturalBlocks.IsGround` accepts soil, gravel, sand, stone and ore, but not the material `Ice`. On a glacier `WorldTerrain.Column` therefore passes through `glacierice` until it meets a gravel layer or rock, and the whole town is placed there, under the ice. `PathPlan` then clears exactly one block above each path, so the paths become tunnels nobody can walk through.
+
+To integrate it, let `IsGround` accept `glacierice` and `packedglacierice`. Lake ice must stay excluded, because there is water below it. The standalone fix also digs out standing towns once per building: it opens the ice over the paths and in front of every `Door` marker, then cuts a stairway where no walkable way up exists.
 
 ### Chat text
 
@@ -54,7 +61,9 @@ To integrate it, build the line from `Quest.Points` and the matching `GeneratedS
 
 `PlacedBuilding.Plan` treats a crypt as buried when `Beds > 0`. `SiteSystem.Plan` sets `Beds = 1` for the share in `BuriedCryptChance` (20% by default) but leaves the others at the property's default of 2, so every crypt is built without a stairway to the surface.
 
-To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem.Plan`, before the buried roll. Leave `mega` alone, because it uses `Beds` as extra depth. Do not change the default or the `Beds > 0` test: saved crypts are planned again from their stored value, and their layout would no longer match what was built. The [standalone fix](https://mods.vintagestory.at/hhcryptentrance) changes new crypts only.
+To integrate it, set `Beds = 0` when a `dungeon-crypt` is created in `SiteSystem.Plan`, before the buried roll. Leave `mega` alone, because it uses `Beds` as extra depth. Do not change the default or the `Beds > 0` test: saved crypts are planned again from their stored value, and their layout would no longer match what was built. Since 1.1.0 the [standalone fix](https://mods.vintagestory.at/hhcryptentrance) also opens crypts that already stand: it plans the crypt sealed and open from the same seed, lines both up by their `Entrance` marker, builds only the cells that differ, and then stores `Beds = 0`. Crypts with `Beds = 1` stay buried.
+
+**Reef inside crypts** — `UndergroundClear` can only look at land that exists. A crypt planned next to land that is generated later can end up in a reef, and `NaturalBlocks` does not list `reefblock-` and `reefstructure-`, so `TrySet` leaves the reef standing in walls and rooms. To integrate it, add both prefixes to `NaturalPrefixes`. When clearing reef, empty the fluid layer too: most reef blocks hold water.
 
 ### Village Quest Markers
 
