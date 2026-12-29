@@ -1,6 +1,6 @@
 # Village Protection
 
-A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.8. Players do not need to install it. Made 100% with AI.
+A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.8. [Download on ModDB](https://mods.vintagestory.at/hhvillageprotection). Players do not need to install it. Made 100% with AI.
 
 ## What changes for players
 
