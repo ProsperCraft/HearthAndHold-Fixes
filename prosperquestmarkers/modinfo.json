@@ -2,7 +2,7 @@
   "type": "code",
   "modid": "prosperquestmarkers",
   "name": "ProsperCraft Village Quest Markers",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Personal Hearth & Hold quest markers, over villagers and on the minimap and world map: yellow ! for a quest you can take, silver ? while it is open, yellow ? when someone is waiting to hear from you.",
   "authors": ["ProsperCraft"],
   "side": "Universal",

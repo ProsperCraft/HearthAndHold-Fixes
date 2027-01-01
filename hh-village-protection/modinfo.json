@@ -3,7 +3,7 @@
   "modid": "hhvillageprotection",
   "name": "Hearth & Hold Village Protection",
   "authors": ["ProsperCraft"],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "side": "server",
   "requiredOnClient": false,
   "description": "Server-only. Players cannot take, break or blow up what a Hearth & Hold village owns, crops included, while anyone still lives there. Village smithies get copper anvils instead of iron ones.",

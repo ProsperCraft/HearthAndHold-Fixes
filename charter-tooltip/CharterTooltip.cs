@@ -13,7 +13,7 @@ public sealed class CharterTooltip : ModSystem
 
     public override void StartClientSide(ICoreClientAPI api)
     {
-        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version != "0.11.2") return;
+        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version is not ("0.11.2" or "0.11.3")) return;
         var type = api.ClassRegistry.GetItemClass("HHTownCharter");
         if (type?.FullName == "HearthAndHold.Items.ItemTownCharter")
             Attach(type);

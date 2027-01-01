@@ -5,7 +5,7 @@
   "authors": [
     "ProsperCraft"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "side": "server",
   "requiredOnClient": false,
   "description": "Repairs the idle animation used for walking by adults with Racial Equality models.",

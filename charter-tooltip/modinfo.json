@@ -3,7 +3,7 @@
   "modid": "prosperchartertooltip",
   "name": "ProsperCraft Town Charter Tooltip Fix",
   "authors": ["ProsperCraft"],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "side": "client",
   "requiredOnServer": false,
   "description": "Keep one localized Town Charter description with the configured town spacing in Hearth & Hold 0.11.2.",

@@ -1,6 +1,6 @@
 # Hearth & Hold fixes and add-ons
 
-ProsperCraft's eight fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
+ProsperCraft's eight fixes and four optional add-ons for [Hearth & Hold](https://mods.vintagestory.at/hearthhold) 0.11.2 and 0.11.3. Each folder builds independently. The separate [woodtyped decor fix](https://github.com/ProsperCraft/hh-woodtyped-decor-fix) covers wooden decorations.
 
 **For the Vintage Story developers** — Anego Studios and the original game authors may [reuse any of our own code in the game](UPSTREAM-PERMISSION.md), including in commercial releases.
 
@@ -71,7 +71,7 @@ The [add-on](https://mods.vintagestory.at/prosperquestmarkers) shows each player
 
 ## Build and test
 
-Use the .NET 10 SDK, a Vintage Story installation (tested with 1.22.8) and an extracted copy of Hearth & Hold 0.11.2. Keep these dependencies outside the checkout. The game directory must contain VintagestoryAPI.dll, Lib and Mods. The mod directory must contain HearthAndHold.dll, HearthAndHold.Core.dll and assets.
+Use the .NET 10 SDK, a Vintage Story installation (tested with 1.22.8) and an extracted copy of Hearth & Hold 0.11.2 or 0.11.3. Keep these dependencies outside the checkout. The game directory must contain VintagestoryAPI.dll, Lib and Mods. The mod directory must contain HearthAndHold.dll, HearthAndHold.Core.dll and assets.
 
 From the repository root in Bash, set both paths to absolute directories on your machine.
 

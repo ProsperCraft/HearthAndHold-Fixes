@@ -57,9 +57,9 @@ public sealed class Economy : ModSystem
 
     public override void StartServerSide(ICoreServerAPI api)
     {
-        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version != "0.11.2")
+        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version is not ("0.11.2" or "0.11.3"))
         {
-            api.Logger.Warning("[HHEconomy] Requires Hearth & Hold 0.11.2. Disabled.");
+            api.Logger.Warning("[HHEconomy] Requires Hearth & Hold 0.11.2 or 0.11.3. Disabled.");
             return;
         }
         const string file = "HHEconomy.json";

@@ -34,9 +34,9 @@ public sealed class QuestMarkersSystem : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         server = api;
-        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version != "0.11.2")
+        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version is not ("0.11.2" or "0.11.3"))
         {
-            api.Logger.Warning("[QuestMarkers] Expected Hearth & Hold 0.11.2; markers disabled until compatibility is checked.");
+            api.Logger.Warning("[QuestMarkers] Expected Hearth & Hold 0.11.2 or 0.11.3; markers disabled until compatibility is checked.");
             return;
         }
         offers = new QuestOffers(api);

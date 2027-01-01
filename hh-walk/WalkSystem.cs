@@ -12,7 +12,7 @@ public sealed class WalkSystem : ModSystem
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
     public override void StartServerSide(ICoreServerAPI api)
     {
-        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version != "0.11.2") return;
+        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version is not ("0.11.2" or "0.11.3")) return;
         patch = new Harmony("prospercraft.hhwalk");
         Install(patch);
         api.Logger.Notification("[HHWalk] Adult routine animation correction enabled.");

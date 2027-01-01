@@ -30,9 +30,9 @@ public sealed class Protection : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         log = api.Logger; told = false;
-        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version != "0.11.2")
+        if (api.ModLoader.GetMod("hearthandhold")?.Info.Version is not ("0.11.2" or "0.11.3"))
         {
-            log.Warning(Tag + "Requires Hearth & Hold 0.11.2. Disabled.");
+            log.Warning(Tag + "Requires Hearth & Hold 0.11.2 or 0.11.3. Disabled.");
             return;
         }
         try

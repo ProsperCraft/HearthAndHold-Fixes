@@ -1,6 +1,6 @@
 # Village Economy and Farms
 
-A server-side add-on for Hearth & Hold 0.11.2 on Vintage Story 1.22.8. [Download on ModDB](https://mods.vintagestory.at/hheconomy). Made 100% with AI.
+A server-side add-on for Hearth & Hold 0.11.2 and 0.11.3 on Vintage Story 1.22.8. [Download on ModDB](https://mods.vintagestory.at/hheconomy). Made 100% with AI.
 
 ## What changes for players
 
