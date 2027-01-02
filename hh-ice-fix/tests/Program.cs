@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using HearthAndHold.Core.Settlements;
 using HearthAndHold.World;
 using ProsperCraft.HHIceFix;
 using Vintagestory.API.Common;
@@ -21,6 +22,16 @@ harmony.Patch(IceFixSystem.Target(), postfix: new HarmonyMethod(typeof(IceFixSys
 Check("patched: glacier ice is ground", NaturalBlocks.IsGround(ice) && NaturalBlocks.IsGround(packed));
 Check("patched: other blocks unchanged", others.Select(NaturalBlocks.IsGround).SequenceEqual(before));
 Check("patched: null is no ground", !NaturalBlocks.IsGround(null!));
+
+// law: ice and snow may be broken, everything else is still vandalism
+Check("DialogueServer.BrokeBlock found", IceLaw.Target() != null);
+Check("ice and snow are free", new[] { ice, packed, others[2], others[3] }.All(IceLaw.Free));
+Check("nothing else is free", new[] { others[0], others[1], others[4] }.All(b => !IceLaw.Free(b)) && !IceLaw.Free(null));
+Crime Wrong(string who, CrimeStatus s, int town) => new() { PlayerUid = who, PlayerName = who, SettlementId = town, Status = s, Fine = 6, HostileUntil = 9 };
+Crime[] crimes = [Wrong("Ann", CrimeStatus.Open, 1), Wrong("Ann", CrimeStatus.Fled, 2), Wrong("Ann", CrimeStatus.Paid, 1), Wrong("Bob", CrimeStatus.Open, 1)];
+Check("pardon clears open and fled crimes", IceLaw.Pardon(crimes, "ann").Count == 2 && crimes[0].Status == CrimeStatus.Pardoned && crimes[1] is { Status: CrimeStatus.Pardoned, HostileUntil: 0 });
+Check("pardon leaves settled crimes and other players alone", crimes[2].Status == CrimeStatus.Paid && crimes[3].Status == CrimeStatus.Open);
+Check("nothing left to pardon", IceLaw.Pardon(crimes, "Ann").Count == 0);
 
 // digging: a house wall at z < 0, its entrance at (0, 1, 0) facing south, ice of some depth all around, a snow layer on top
 foreach (int depth in new[] { 1, 2, 3, 5, 8 })

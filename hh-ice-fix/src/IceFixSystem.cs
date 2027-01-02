@@ -37,12 +37,23 @@ public sealed class IceFixSystem : ModSystem
     public override void StartServerSide(ICoreServerAPI sapi)
     {
         api = sapi;
+        harmony = new Harmony(HarmonyId);
+        if (IceLaw.Target() is { } law)
+        {
+            harmony.Patch(law, prefix: new HarmonyMethod(typeof(IceLaw), nameof(IceLaw.Prefix)));
+            api.Logger.Notification("[HHIceFix] Active: breaking ice and snow in a town is no vandalism.");
+        }
+        else api.Logger.Error("[HHIceFix] Hearth & Hold changed how it notices vandalism; breaking ice in a town may still be a crime.");
+        api.ChatCommands.Create("hhpardon")
+            .WithDescription("Clears a player's fines and wanted status in every Hearth & Hold town")
+            .RequiresPrivilege(Privilege.controlserver)
+            .WithArgs(api.ChatCommands.Parsers.Word("player"))
+            .HandleWith(args => Pardon((string)args[0]));
         if (Target() is not { } target)
         {
             api.Logger.Error("[HHIceFix] Hearth & Hold changed how it finds the ground; the ice fix is off.");
             return;
         }
-        harmony = new Harmony(HarmonyId);
         harmony.Patch(target, postfix: new HarmonyMethod(typeof(IceFixSystem), nameof(Postfix)));
         listener = api.Event.RegisterGameTickListener(_ => Pass(), 5000, 10000);
         api.Logger.Notification("[HHIceFix] Active: towns are built on top of glacier ice; buried ones are dug out as their areas load.");
@@ -56,13 +67,26 @@ public sealed class IceFixSystem : ModSystem
         villages = null;
     }
 
+    VillageSystem? Villages => villages ??= api.ModLoader.GetModSystem<HearthAndHoldMod>()?.Systems.OfType<VillageSystem>().FirstOrDefault();
+
+    TextCommandResult Pardon(string name)
+    {
+        if (Villages is not { } system || DialogueServer.Current?.QuestsForTower is not { } state) return TextCommandResult.Error("Hearth & Hold is not ready yet");
+        lock (system.Settlements.Lock)
+        {
+            var cleared = IceLaw.Pardon(state.Crimes, name);
+            if (cleared.Count == 0) return TextCommandResult.Success($"No town wants {name}");
+            var towns = cleared.Select(c => system.Settlements.Model?.GetSettlement(c.SettlementId)?.Name ?? $"town {c.SettlementId}").Distinct();
+            return TextCommandResult.Success($"Cleared {cleared.Count} crimes and {cleared.Sum(c => c.Fine)} gears in fines for {cleared[0].PlayerName}: {string.Join(", ", towns)}");
+        }
+    }
+
     void Pass()
     {
         if (stopped) return;
         try
         {
-            villages ??= api.ModLoader.GetModSystem<HearthAndHoldMod>()?.Systems.OfType<VillageSystem>().FirstOrDefault();
-            if (villages is not { Placer: not null, Layer: not null } system) return;
+            if (Villages is not { Placer: not null, Layer: not null } system) return;
             done ??= [.. api.WorldManager.SaveGame.GetData<List<string>>(Key) ?? []];
             List<(string Id, PlacedBuilding B, List<PlacedBuilding> Paths)> todo;
             lock (system.Layer.Lock)

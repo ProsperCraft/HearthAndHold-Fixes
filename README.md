@@ -12,7 +12,7 @@ ProsperCraft's eight fixes and four optional add-ons for [Hearth & Hold](https:/
 | [Village Economy and Farms 1.2.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs), [watering](hh-economy/Watering.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
 | [Wall Fix 1.0.0](hh-wall-fix/) | Server | [Wall material rule](hh-wall-fix/src/WallRules.cs) and [closing standing walls](hh-wall-fix/src/WallFixSystem.cs) |
-| [Ice Fix 1.0.0](hh-ice-fix/) | Server | [Ground rule and digging out old towns](hh-ice-fix/src/IceFixSystem.cs) and [what to dig](hh-ice-fix/src/Digger.cs) |
+| [Ice Fix 1.1.0](hh-ice-fix/) | Server | [Ground rule and digging out old towns](hh-ice-fix/src/IceFixSystem.cs), [what to dig](hh-ice-fix/src/Digger.cs) and [ice in the law](hh-ice-fix/src/IceLaw.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
 | [Town Charter Tooltip Fix 1.0.0](charter-tooltip/) | Client | [Description deduplication](charter-tooltip/CharterTooltip.cs) |
@@ -40,6 +40,8 @@ To integrate it, drop `peatbrick` from that pattern list, or take it out of `wal
 `NaturalBlocks.IsGround` accepts soil, gravel, sand, stone and ore, but not the material `Ice`. On a glacier `WorldTerrain.Column` therefore passes through `glacierice` until it meets a gravel layer or rock, and the whole town is placed there, under the ice. `PathPlan` then clears exactly one block above each path, so the paths become tunnels nobody can walk through.
 
 To integrate it, let `IsGround` accept `glacierice` and `packedglacierice`. Lake ice must stay excluded, because there is water below it. The standalone fix also digs out standing towns once per building: it opens the ice over the paths and in front of every `Door` marker, then cuts a stairway where no walkable way up exists.
+
+`DialogueServer.BrokeBlock` reports vandalism for any block broken inside a building's bounds except crops and farmland, so digging a villager out of the ice made the player wanted. Since 1.1.0 blocks of material `Ice` or `Snow` are left out. To integrate it, add that test next to the `crop-` and `farmland` ones. `/hhpardon <player>` (privilege `controlserver`) sets a player's open and fled crimes to `Pardoned`.
 
 ### Chat text
 
