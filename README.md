@@ -11,7 +11,7 @@ ProsperCraft's eight fixes and four optional add-ons for [Hearth & Hold](https:/
 | [Village Parties 1.0.0](hh-party/) | Server and client | [Party commands](hh-party/PartySystem.cs) and [shared progress and payment](hh-party/Sharing.cs) |
 | [Village Economy and Farms 1.2.0](hh-economy/) | Server | [Treasury, quest budgets and caravans](hh-economy/Economy.cs), [field maintenance](hh-economy/Farms.cs), [larger farms](hh-economy/Fields.cs), [watering](hh-economy/Watering.cs) and [farmers' rounds](hh-economy/Rounds.cs) |
 | [Adult Villager Walk 1.0.0](hh-walk/) | Server | [Adult animation selection](hh-walk/WalkSystem.cs) |
-| [Wall Fix 1.0.0](hh-wall-fix/) | Server | [Wall material rule](hh-wall-fix/src/WallRules.cs) and [closing standing walls](hh-wall-fix/src/WallFixSystem.cs) |
+| [Wall Fix 1.0.1](hh-wall-fix/) | Server | [Wall material rule](hh-wall-fix/src/WallRules.cs), [hold entrance](hh-wall-fix/src/HoldEntrance.cs) and [repairing what stands](hh-wall-fix/src/WallFixSystem.cs) |
 | [Ice Fix 1.1.0](hh-ice-fix/) | Server | [Ground rule and digging out old towns](hh-ice-fix/src/IceFixSystem.cs), [what to dig](hh-ice-fix/src/Digger.cs) and [ice in the law](hh-ice-fix/src/IceLaw.cs) |
 | [Window Fix 1.0.1](hh-window-fix/) | Server | [Pane orientation and repair rules](hh-window-fix/src/WindowRules.cs) |
 | [Chat Text Fix 1.0.0](hh-help-fix/) | Server | [VTML escaping](hh-help-fix/src/VtmlEscape.cs) and [command handling](hh-help-fix/src/HHHelpFixSystem.cs) |
@@ -34,6 +34,12 @@ In the window branch of `BlockPalette.Patterns`, use a pane ending in `-ns` for 
 `BlockPalette.WallPatterns` answers wall material `peatbrick` with `peatbrick`, then `cob-none`. The game's `peatbrick` is one loose brick, but it is registered as a block, so the first pattern always resolves and the wall is built from floating bricks. Only the `tundraherders` culture lists this material.
 
 To integrate it, drop `peatbrick` from that pattern list, or take it out of `wallMaterials` in `tundraherders.json`. Saved buildings keep the material name in their style, so the pattern list also covers houses that are rebuilt. The [standalone fix](https://mods.vintagestory.at/hhwallfix) also closes standing walls once per building, when all of its wall cells are loaded: it plans the building again and replaces `game:peatbrick` only where the plan has a wall of that material.
+
+### Hold entrances too low to walk through
+
+`HoldGenerator.Generate` cuts three open cells above every step of the entrance stairs, then builds the gatehouse over them. Its back wall at (-1..1, z -2) starts at y 1, which is the third open cell above the second step (y -2). Only two cells stay open there, so a player 1.85 blocks high cannot pass upright in either direction. Every `hold` has it.
+
+To integrate it, start the wall cells (-1, -2), (0, -2) and (1, -2) at y 2 instead of y 1. The standalone fix turns these three cells of the plan into air, and takes the blocks out of standing holds once, only where the planned wall block (or its aged form) still stands.
 
 ### Towns under glacier ice
 
